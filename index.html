@@ -9,7 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LTZ 闪卡库</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="stylesheet" href="./app.css">
   <script>
     (function () {
@@ -20,7 +22,7 @@
       document.documentElement.dataset.themeMode = mode;
 
       // 版本自检：发现旧版缓存立即清除并重载一次，保证总能看到最新版
-      var VERSION = 'v4';
+      var VERSION = 'v5';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
@@ -28,8 +30,8 @@
             caches.keys().then(function (keys) {
               return Promise.all(keys.map(function (k) { return caches.delete(k); }));
             }).then(function () {
-              if (!sessionStorage.getItem('ltz-v4-reloaded')) {
-                sessionStorage.setItem('ltz-v4-reloaded', '1');
+              if (!sessionStorage.getItem('ltz-v5-reloaded')) {
+                sessionStorage.setItem('ltz-v5-reloaded', '1');
                 location.reload();
               }
             });
@@ -99,7 +101,7 @@
     </div>
 
     <footer class="foot">
-      <span>LTZ · 私人闪卡档案馆 · v3.0</span>
+      <span>LTZ · 私人闪卡档案馆 · v5.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -112,47 +114,43 @@
 
   <div id="loading" class="v-loading" role="status"><span><span class="spin"></span>正在加载卡牌…</span></div>
 
-  <header id="vTop" class="v-top">
+  <header id="vTop" class="v-top v-chrome">
     <p id="vSubtitle" class="v-kicker">COLLECTIBLE</p>
     <h1 id="vTitle" class="v-title">闪卡</h1>
     <span id="vEdition" class="v-edition"></span>
   </header>
 
-  <output id="vFace" class="v-face">正面</output>
-
-  <!-- 左上：返回 + 全屏（始终可见） -->
-  <div class="v-topbar">
-    <button id="vBack" class="v-fab" type="button" aria-label="返回卡册" title="返回卡册">
-      <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <!-- 左上：返回 + 全屏 -->
+  <div class="v-topbar v-chrome">
+    <button id="vBack" class="v-mini" type="button" aria-label="返回卡册" title="返回卡册">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button id="vFullscreen" class="v-fab" type="button" aria-label="全屏查看" title="全屏查看">
-      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <button id="vFullscreen" class="v-mini" type="button" aria-pressed="false" aria-label="全屏沉浸" title="全屏沉浸">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
   </div>
 
-  <!-- 右侧：卡片操作 -->
-  <div class="v-actions">
-    <button id="vFlip" class="v-fab" type="button" aria-label="翻面" title="翻面">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14.9-3M20 15a8 8 0 0 1-14.9 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 2.5v4h-4M5.5 21.5v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <!-- 底部：单行紧凑控件坞 -->
+  <div id="vDock" class="v-dock v-chrome">
+    <button id="vFlip" class="v-dock-btn" type="button" aria-label="翻面" title="翻面">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14.9-3M20 15a8 8 0 0 1-14.9 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 2.5v4h-4M5.5 21.5v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button id="vAuto" class="v-fab" type="button" aria-pressed="false" aria-label="自动旋转" title="自动旋转">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <button id="vAuto" class="v-dock-btn" type="button" aria-pressed="false" aria-label="自动旋转" title="自动旋转">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button id="vGyro" class="v-fab" type="button" aria-pressed="false" aria-label="陀螺仪视角" title="陀螺仪视角">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(-24 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(24 12 12)"/></svg>
+    <button id="vGyro" class="v-dock-btn" type="button" aria-pressed="false" aria-label="陀螺仪视角" title="陀螺仪视角">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(-24 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(24 12 12)"/></svg>
     </button>
-    <button id="vSave" class="v-fab" type="button" aria-label="保存图片" title="保存图片">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 18v1.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <button id="vSave" class="v-dock-btn" type="button" aria-label="保存图片" title="保存图片">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 18v1.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <span class="v-dock-sep" aria-hidden="true"></span>
+    <button id="vParamsBtn" class="v-dock-btn" type="button" aria-expanded="false" aria-controls="vParams" aria-label="参数调节" title="参数调节">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="7" r="2.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/><circle cx="11" cy="17" r="2.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/></svg>
     </button>
   </div>
 
-  <!-- 底部：参数按钮（常驻） + 展开的面板 -->
-  <button id="vParamsBtn" class="v-params-btn" type="button" aria-expanded="false" aria-controls="vParams">
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="7" r="2.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/><circle cx="11" cy="17" r="2.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/></svg>
-    参数
-  </button>
-
-  <section id="vParams" class="v-params" aria-label="参数调节" hidden>
+  <section id="vParams" class="v-params v-chrome" aria-label="参数调节" hidden>
     <div class="v-params-head">
       <strong>参数调节</strong>
       <button id="vParamsClose" class="v-params-close" type="button" aria-label="收起参数">×</button>
@@ -164,12 +162,11 @@
     <button id="vReset" class="pill-btn" type="button" style="justify-self:center">重置视角与参数</button>
   </section>
 
-  <p id="vHint" class="v-hint">拖动旋转 · 双击翻面 · 双指缩放</p>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer.js?v=3"></script>
-<script src="./app.js?v=3" defer></script>
+<script src="./viewer.js?v=5"></script>
+<script src="./app.js?v=5" defer></script>
 </body>
 </html>
