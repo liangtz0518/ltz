@@ -31867,7 +31867,7 @@ void main() {
     }
   };
 
-  // card-projects/koi-holo/web/.pwa-entry.js
+  // card-projects/koi-holo/web/.viewer-src.js
   var stage = document.querySelector("#stage");
   var loading2 = document.querySelector("#loading");
   var $ = (id) => document.getElementById(id);
@@ -31880,7 +31880,6 @@ void main() {
   var config;
   var auto = false;
   var flipped = false;
-  var dragging = false;
   var targetX = 0.025;
   var targetY = -0.13;
   var targetZoom = 1;
@@ -31889,6 +31888,12 @@ void main() {
   var last = { x: 0, y: 0 };
   var lastTime = 0;
   var elapsed = 0;
+  var pointers = /* @__PURE__ */ new Map();
+  var downAt = /* @__PURE__ */ new Map();
+  var pinchDist = 0;
+  var lastTap = { t: 0, x: 0, y: 0 };
+  var gyroOn = false;
+  var gyroBase = null;
   var scene = new Scene();
   var camera = new OrthographicCamera(-5, 5, 5.65, -5.65, 0.1, 100);
   camera.position.set(0, 0, 20);
@@ -31927,7 +31932,6 @@ void main(){
  col+=vec3(1.,.94,.78)*line*inside(su)*sub.a*sweep*uFoil*.22;
  col+=vec3(.66,.86,1.)*star(bu)*uFoil*.65*(1.-sub.a*.7);
  vec4 text=texture2D(tText,uv);col=mix(col,text.rgb,text.a);
- // Keep print saturation; the selective high luminance feeds the bloom pass.
  gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -31941,21 +31945,32 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
+  function themeColors() {
+    const dark = document.documentElement.dataset.theme !== "light";
+    return dark ? { clear: 658190, backBg: "rgba(13,15,20,.97)", backInk: "#e9dfc8", backSub: "#8b8f99", backBrand: "#d8b576" } : { clear: 15987178, backBg: "rgba(250,248,242,.97)", backInk: "#221f18", backSub: "#75705f", backBrand: "#9c7742" };
+  }
   function backTexture() {
+    const t = themeColors();
     const c = document.createElement("canvas");
     c.width = 1024;
     c.height = 1536;
     const ctx = c.getContext("2d");
     ctx.clearRect(0, 0, 1024, 1536);
-    ctx.fillStyle = "rgba(255,255,255,.94)";
+    ctx.fillStyle = t.backBg;
     ctx.fillRect(0, 0, 1024, 1536);
-    ctx.fillStyle = "#0a0a0a";
+    ctx.strokeStyle = t.backBrand;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(48, 48, 928, 1440);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = t.backBrand;
     ctx.textAlign = "left";
     ctx.font = "700 26px Arial, sans-serif";
-    ctx.fillText("HOLO CARD STUDIO", 86, 118);
+    ctx.fillText("LTZ COLLECTION", 86, 118);
+    ctx.fillStyle = t.backInk;
     ctx.font = "800 82px Arial, sans-serif";
     wrapCanvasText(ctx, String(config.title || "CARD TITLE").toUpperCase(), 86, 670, 850, 88);
-    ctx.fillStyle = "#696969";
+    ctx.fillStyle = t.backSub;
     ctx.font = "600 21px Arial, sans-serif";
     ctx.fillText("EDITION " + String(config.edition || "001"), 86, 1418);
     const tex = new CanvasTexture(c);
@@ -31976,12 +31991,22 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     }
     if (line) ctx.fillText(line, x, y + row * lineHeight);
   }
+  function applyThemeToScene() {
+    const t = themeColors();
+    if (renderer) renderer.setClearColor(t.clear, 1);
+    if (uniforms && config) {
+      const old = uniforms.tBack.value;
+      uniforms.tBack.value = backTexture();
+      if (old) old.dispose();
+    }
+  }
+  window.__holoApplyTheme = applyThemeToScene;
   async function init() {
     config = window.__HOLO_CONFIG;
-    document.title = (config.title || "CARD TITLE") + " \u2014 HOLO CARD STUDIO";
+    if (!config) throw Error("Card configuration was not found.");
     for (const [id, key] of Object.entries({ "card-title": "title", "subtitle": "subtitle", "edition": "edition" })) if (config[key] && $(id)) $(id).textContent = config[key];
     renderer = new WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
-    renderer.setClearColor(16777215, 1);
+    renderer.setClearColor(themeColors().clear, 1);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = NoToneMapping;
@@ -32043,16 +32068,56 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
   function setAuto(value) {
     auto = value;
     $("auto").setAttribute("aria-pressed", String(auto));
-    $("auto").textContent = auto ? "PAUSE" : "AUTO";
   }
+  function setGyro(value) {
+    gyroOn = value;
+    gyroBase = null;
+    $("gyro").setAttribute("aria-pressed", String(gyroOn));
+  }
+  async function toggleGyro() {
+    if (gyroOn) {
+      setGyro(false);
+      return;
+    }
+    try {
+      if (typeof DeviceOrientationEvent === "undefined") throw new Error("unsupported");
+      if (typeof DeviceOrientationEvent.requestPermission === "function") {
+        const p = await DeviceOrientationEvent.requestPermission();
+        if (p !== "granted") throw new Error("denied");
+      }
+      setAuto(false);
+      setGyro(true);
+    } catch (e) {
+      const b = $("gyro");
+      b.style.borderColor = "#c05353";
+      setTimeout(() => {
+        b.style.borderColor = "";
+      }, 900);
+    }
+  }
+  window.addEventListener("deviceorientation", (e) => {
+    if (!gyroOn || e.beta == null || e.gamma == null) return;
+    if (!gyroBase) gyroBase = { beta: e.beta, gamma: e.gamma };
+    const base = flipped ? Math.PI : 0;
+    targetY = base + MathUtils.clamp((e.gamma - gyroBase.gamma) * 0.016, -0.6, 0.6);
+    targetX = MathUtils.clamp((e.beta - gyroBase.beta) * 0.012, -0.4, 0.4);
+  }, true);
   function reset() {
     targetX = 0.025;
     targetY = -0.13;
     targetZoom = 1;
     flipped = false;
     setAuto(false);
-    $("flip").textContent = "FLIP";
-    $("view-label").textContent = "FRONT";
+    setGyro(false);
+    $("view-label").textContent = "\u6B63\u9762";
+    const prm = config.parameters || {};
+    const defs = [["foil", "uFoil", prm.foil ?? 0.65], ["scale", "uScale", prm.subjectScale ?? 1.25], ["depth", "uDepth", prm.subjectDepth ?? 0.4], ["bg-depth", "uBgDepth", prm.backgroundDepth ?? -0.25]];
+    for (const [id, name, val] of defs) {
+      const input = $(id);
+      if (!input) continue;
+      input.value = val;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
     resize();
   }
   function flip() {
@@ -32060,12 +32125,12 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     setAuto(false);
     targetY = flipped ? Math.PI : 0;
     targetX = 0;
-    $("flip").textContent = flipped ? "FRONT" : "FLIP";
-    $("view-label").textContent = flipped ? "BACK" : "FRONT";
+    $("view-label").textContent = flipped ? "\u80CC\u9762" : "\u6B63\u9762";
   }
   function setupControls() {
     for (const [id, name, label] of [["foil", "uFoil", "foil-value"], ["scale", "uScale", "scale-value"], ["depth", "uDepth", "depth-value"], ["bg-depth", "uBgDepth", "bg-depth-value"]]) {
       const input = $(id);
+      if (!input) continue;
       input.value = uniforms[name].value;
       const update = () => {
         uniforms[name].value = Number(input.value);
@@ -32073,24 +32138,63 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       };
       input.addEventListener("input", update);
       update();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
     }
     stage.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
-      dragging = true;
-      setAuto(false);
-      last = { x: e.clientX, y: e.clientY };
-      stage.setPointerCapture(e.pointerId);
+      if (e.button !== void 0 && e.button !== 0 && e.pointerType === "mouse") return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      downAt.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        setAuto(false);
+        last = { x: e.clientX, y: e.clientY };
+      }
+      if (pointers.size === 2) {
+        const p = [...pointers.values()];
+        pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      }
+      try {
+        stage.setPointerCapture(e.pointerId);
+      } catch (_) {
+      }
       stage.focus({ preventScroll: true });
     });
     stage.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
+      if (!pointers.has(e.pointerId)) return;
+      const prev = pointers.get(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const p = [...pointers.values()];
+        const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+        if (pinchDist > 0) {
+          targetZoom = MathUtils.clamp(targetZoom * (d / pinchDist), 0.82, 1.18);
+          resize();
+        }
+        pinchDist = d;
+        return;
+      }
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
       const base = flipped ? Math.PI : 0;
-      targetY = MathUtils.clamp(targetY + (e.clientX - last.x) * 6e-3, base - 0.65, base + 0.65);
-      targetX = MathUtils.clamp(targetX + (e.clientY - last.y) * 5e-3, -0.43, 0.43);
-      last = { x: e.clientX, y: e.clientY };
+      targetY = MathUtils.clamp(targetY + dx * 6e-3, base - 0.65, base + 0.65);
+      targetX = MathUtils.clamp(targetX + dy * 5e-3, -0.43, 0.43);
     });
-    const up = () => {
-      dragging = false;
+    const up = (e) => {
+      const d0 = downAt.get(e.pointerId);
+      pointers.delete(e.pointerId);
+      downAt.delete(e.pointerId);
+      if (pointers.size < 2) pinchDist = 0;
+      if (!d0) return;
+      const now = performance.now();
+      const moved = Math.hypot(e.clientX - d0.x, e.clientY - d0.y);
+      if (moved < 8) {
+        const dt = now - lastTap.t;
+        const d = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y);
+        if (dt < 320 && d < 32) {
+          flip();
+          lastTap = { t: 0, x: 0, y: 0 };
+          return;
+        }
+        lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
     };
     stage.addEventListener("pointerup", up);
     stage.addEventListener("pointercancel", up);
@@ -32122,6 +32226,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     };
     $("flip").onclick = flip;
     $("reset").onclick = reset;
+    $("gyro").onclick = toggleGyro;
     $("save").onclick = () => {
       try {
         composer.render();
@@ -32130,7 +32235,6 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
         a.href = renderer.domElement.toDataURL("image/png");
         a.click();
       } catch (e) {
-        $("save").textContent = "RETRY";
       }
     };
   }
@@ -32153,7 +32257,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
   }
   init().catch((error) => {
     console.error(error);
-    loading2.textContent = "CARD UNAVAILABLE\n" + error.message;
+    loading2.textContent = "\u5361\u724C\u52A0\u8F7D\u5931\u8D25\n" + error.message;
     loading2.setAttribute("role", "alert");
     window.__holo = { ready: false, error: error.message };
   });
