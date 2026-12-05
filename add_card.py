@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parent
 CARDS = ROOT / "cards"
 INDEX = CARDS / "index.json"
 FILES = ["subject.png", "background.png", "lineart.png", "text.png", "card.glb"]
+LENTICULAR_FILES = ["image_a.png", "image_b.png", "text.png", "line_a.png", "line_b.png", "card.glb"]
 
 
 def main():
@@ -37,7 +38,8 @@ def main():
         raise FileNotFoundError("找不到封面：" + str(cover_src))
     shutil.copy2(cover_src, target / "cover.png")
 
-    for name in FILES:
+    assets = LENTICULAR_FILES if config.get("mode") == "lenticular" else FILES
+    for name in assets:
         shutil.copy2(project / "web" / "assets" / name, target / "assets" / name)
 
     data = json.loads(INDEX.read_text(encoding="utf-8")) if INDEX.exists() else {"cards": []}
