@@ -1,7 +1,9 @@
-const CACHE = 'ltz-holo-v4';
+const CACHE = 'ltz-holo-v5';
 const SHELL = [
   './', './index.html', './app.css', './app.js',
-  './viewer.js', './manifest.webmanifest', './icon.svg', './cards/index.json'
+  './viewer.js', './manifest.webmanifest', './icon.svg',
+  './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png',
+  './cards/index.json'
 ];
 
 self.addEventListener('install', function (e) {
