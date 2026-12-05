@@ -47,12 +47,13 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; height: 100%; }
-html { background: var(--bg); }
+html, body { margin: 0; padding: 0; height: 100%; height: 100dvh; }
+html { background: var(--bg); overscroll-behavior: none; }
 body {
   background: var(--bg); color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased; overflow: hidden;
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none;
   transition: background-color var(--state) var(--ease-in-out), color var(--state) var(--ease-in-out);
 }
 button, input { font: inherit; color: inherit; }
@@ -61,9 +62,14 @@ button:focus { outline: none; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: var(--r-sm); }
 [hidden] { display: none !important; }
 
-.view { position: fixed; inset: 0; overflow: hidden; }
+.view { position: fixed; inset: 0; height: 100%; height: 100dvh; overflow: hidden; }
 .library-view { overflow-y: auto; overscroll-behavior: contain; }
-.viewer-view { background: var(--bg); }
+/* 查看器铺满到安全区之外：真全屏 PWA 下背景延伸到状态栏/手势条区域，消除割裂 */
+.viewer-view {
+  background: var(--bg);
+  inset: 0; top: 0; bottom: 0;
+  padding: 0;
+}
 
 /* ---------------- 卡册 ---------------- */
 .ambient { position: fixed; inset: 0; pointer-events: none; background: var(--ambient); }
@@ -182,9 +188,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11px; }
 
 /* ---------------- 查看器（单页，无 iframe） ---------------- */
-.v-stage { position: fixed; inset: 0; z-index: 0; touch-action: none; outline: none; }
+.v-stage { position: fixed; inset: 0; height: 100%; height: 100dvh; z-index: 0; touch-action: none; outline: none; }
 .v-stage canvas { display: block; width: 100%; height: 100%; }
-.v-vignette { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--vignette); }
+.v-vignette { position: fixed; inset: 0; height: 100%; height: 100dvh; z-index: 1; pointer-events: none; background: var(--vignette); }
 .v-loading { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; color: var(--muted); font-size: 12px; letter-spacing: .16em; }
 .v-loading .spin { display: block; width: 34px; height: 34px; margin: 0 auto 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--gold); animation: spin 900ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
