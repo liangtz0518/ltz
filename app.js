@@ -1,307 +1,322 @@
 (function () {
   'use strict';
-
-  var INDEX_URL = './cards/index.json';
   var $ = function (id) { return document.getElementById(id); };
+  var INDEX_URL = './cards/index.json';
 
-  var grid = $('cardGrid');
-  var empty = $('empty');
-  var noResult = $('noResult');
-  var resultMeta = $('resultMeta');
-  var updated = $('updatedAt');
-  var detail = $('detailView');
-  var frame = $('viewerFrame');
-  var toast = $('toast');
-  var searchInput = $('searchInput');
-  var searchClear = $('searchClear');
-  var seriesBar = $('seriesBar');
-  var themeBtn = $('themeBtn');
-  var installBtn = $('installBtn');
-  var metaTheme = $('metaTheme');
-
-  var allCards = [];
-  var activeSeries = '全部';
-  var query = '';
+  var library = $('libraryView'), viewer = $('viewerView');
+  var grid = $('cardGrid'), empty = $('empty'), noResult = $('noResult');
+  var resultMeta = $('resultMeta'), updated = $('updatedAt');
+  var searchInput = $('searchInput'), searchClear = $('searchClear'), seriesBar = $('seriesBar');
+  var toast = $('toast'), stage = $('stage'), loading = $('loading');
+  var allCards = [], activeSeries = '全部', query = '', current = null, viewerReady = false;
 
   /* ---------------- Toast ---------------- */
-  function showToast(message, ms) {
-    toast.textContent = message;
-    toast.classList.add('show');
+  function showToast(msg, ms) {
+    toast.textContent = msg; toast.classList.add('show');
     clearTimeout(showToast.timer);
     showToast.timer = setTimeout(function () { toast.classList.remove('show'); }, ms || 2400);
   }
 
-  /* ---------------- 主题：夜间 / 白天 / 跟随系统 ---------------- */
-  var THEME_COLORS = { dark: '#0a0b0e', light: '#f3f1ea' };
-  var MODES = ['dark', 'light', 'system'];
-  var MODE_LABEL = { dark: '夜间模式', light: '白天模式', system: '跟随系统' };
-
-  function currentMode() {
-    return document.documentElement.dataset.themeMode || 'dark';
+  /* ---------------- 主题 ---------------- */
+  var MODES = ['dark', 'light', 'system'], LABEL = { dark: '夜间模式', light: '白天模式', system: '跟随系统' };
+  var META = { dark: '#0a0b0e', light: '#f3f1ea' };
+  function mode() { return document.documentElement.dataset.themeMode || 'dark'; }
+  function isDark(m) { return m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); }
+  function applyTheme(m, silent) {
+    var d = isDark(m);
+    document.documentElement.dataset.theme = d ? 'dark' : 'light';
+    document.documentElement.dataset.themeMode = m;
+    $('metaTheme').setAttribute('content', META[d ? 'dark' : 'light']);
+    try { localStorage.setItem('ltz-theme', m); } catch (e) {}
+    if (window.HoloViewer) window.HoloViewer.applyTheme();
+    if (!silent) showToast('已切换：' + LABEL[m]);
   }
-  function resolveDark(mode) {
-    return mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  }
-  function applyTheme(mode, silent) {
-    var dark = resolveDark(mode);
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.documentElement.dataset.themeMode = mode;
-    metaTheme.setAttribute('content', THEME_COLORS[dark ? 'dark' : 'light']);
-    try { localStorage.setItem('ltz-theme', mode); } catch (e) {}
-    if (!silent) showToast('已切换：' + MODE_LABEL[mode]);
-  }
-  themeBtn.addEventListener('click', function () {
-    var next = MODES[(MODES.indexOf(currentMode()) + 1) % MODES.length];
-    applyTheme(next);
+  $('themeBtn').addEventListener('click', function () {
+    applyTheme(MODES[(MODES.indexOf(mode()) + 1) % MODES.length]);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
-    if (currentMode() === 'system') applyTheme('system', true);
+    if (mode() === 'system') applyTheme('system', true);
   });
 
   /* ---------------- 安装到桌面 ---------------- */
-  var deferredPrompt = null;
-  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  var isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-
-  if (!isStandalone) {
-    if (isIOS) {
-      // iOS 无 beforeinstallprompt，引导用户使用分享菜单
-      installBtn.hidden = false;
-      installBtn.addEventListener('click', function () {
-        showToast('点 Safari 底部分享按钮 →「添加到主屏幕」', 4200);
-      });
-    } else {
-      window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault();
-        deferredPrompt = e;
-        installBtn.hidden = false;
-      });
-      installBtn.addEventListener('click', function () {
-        if (!deferredPrompt) {
-          showToast('浏览器菜单 →「安装应用」或「添加到主屏幕」', 4200);
-          return;
-        }
-        deferredPrompt.prompt();
-        deferredPrompt.userChoice.then(function (choice) {
-          if (choice.outcome === 'accepted') {
-            showToast('已安装到桌面');
-            installBtn.hidden = true;
-          }
-          deferredPrompt = null;
+  var deferred = null;
+  var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var installBtn = $('installBtn'), installLabel = $('installLabel');
+  if (standalone) {
+    installLabel.textContent = '已安装';
+    installBtn.disabled = true;
+    installBtn.style.opacity = '.6';
+  } else {
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferred = e; installLabel.textContent = '安装';
+    });
+    installBtn.addEventListener('click', function () {
+      if (deferred) {
+        deferred.prompt();
+        deferred.userChoice.then(function (r) {
+          if (r.outcome === 'accepted') { installLabel.textContent = '已安装'; installBtn.disabled = true; }
+          deferred = null;
         });
-      });
-    }
+      } else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+        showToast('点 Safari 底部分享按钮 →「添加到主屏幕」', 4200);
+      } else {
+        showToast('浏览器菜单 →「安装应用」或「添加到主屏幕」', 4200);
+      }
+    });
   }
-  window.addEventListener('appinstalled', function () {
-    installBtn.hidden = true;
-    showToast('已安装到桌面');
-  });
+  window.addEventListener('appinstalled', function () { installLabel.textContent = '已安装'; installBtn.disabled = true; });
 
-  /* ---------------- 搜索 + 系列筛选 ---------------- */
-  function cardText(card) {
-    return [card.title, card.subtitle, card.collection, card.edition, (card.tags || []).join(' ')]
-      .filter(Boolean).join(' ').toLowerCase();
-  }
-  function visibleCards() {
+  /* ---------------- 搜索 / 筛选 ---------------- */
+  function textOf(c) { return [c.title, c.subtitle, c.collection, c.edition, (c.tags || []).join(' ')].filter(Boolean).join(' ').toLowerCase(); }
+  function matches() {
     var q = query.trim().toLowerCase();
-    return allCards.filter(function (card) {
-      if (activeSeries !== '全部' && (card.collection || '未分组') !== activeSeries) return false;
-      if (q && cardText(card).indexOf(q) === -1) return false;
-      return true;
+    return allCards.filter(function (c) {
+      if (activeSeries !== '全部' && (c.collection || '未分组') !== activeSeries) return false;
+      return !q || textOf(c).indexOf(q) !== -1;
     });
   }
-  function renderSeriesBar() {
-    var series = ['全部'];
-    allCards.forEach(function (c) {
-      var s = c.collection || '未分组';
-      if (series.indexOf(s) === -1) series.push(s);
-    });
+  function renderChips() {
+    var names = ['全部'];
+    allCards.forEach(function (c) { var n = c.collection || '未分组'; if (names.indexOf(n) === -1) names.push(n); });
     seriesBar.innerHTML = '';
-    if (series.length <= 2) { seriesBar.style.display = 'none'; return; }
-    seriesBar.style.display = '';
-    series.forEach(function (name) {
-      var chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'chip';
-      chip.setAttribute('role', 'tab');
-      chip.setAttribute('aria-selected', String(name === activeSeries));
-      chip.textContent = name;
-      chip.addEventListener('click', function () {
-        if (activeSeries === name) return;
-        activeSeries = name;
-        renderSeriesBar();
-        renderGrid();
-      });
-      seriesBar.appendChild(chip);
+    if (names.length < 3) { seriesBar.hidden = true; return; }
+    seriesBar.hidden = false;
+    names.forEach(function (name) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(name === activeSeries)); b.textContent = name;
+      b.addEventListener('click', function () { activeSeries = name; renderChips(); renderGrid(); });
+      seriesBar.appendChild(b);
     });
   }
-
-  function applyFilter() {
-    renderGrid();
-  }
-
-  var searchTimer = null;
-  searchInput.addEventListener('input', function () {
-    searchClear.hidden = !searchInput.value;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () {
-      query = searchInput.value;
-      applyFilter();
-    }, 140);
-  });
-  searchInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && searchInput.value) {
-      searchInput.value = '';
-      searchClear.hidden = true;
-      query = '';
-      applyFilter();
-    }
-  });
-  searchClear.addEventListener('click', function () {
-    searchInput.value = '';
-    searchClear.hidden = true;
-    query = '';
-    applyFilter();
-    searchInput.focus();
-  });
-  $('resetFilter').addEventListener('click', function () {
-    searchInput.value = '';
-    searchClear.hidden = true;
-    query = '';
-    activeSeries = '全部';
-    renderSeriesBar();
-    renderGrid();
-  });
-
-  /* ---------------- 渲染 ---------------- */
-  function renderSkeleton() {
+  function skeleton() {
     grid.innerHTML = '';
-    for (var i = 0; i < 4; i++) {
-      var s = document.createElement('div');
-      s.className = 'skel-tile';
-      s.setAttribute('aria-hidden', 'true');
-      grid.appendChild(s);
-    }
+    for (var i = 0; i < 4; i++) { var d = document.createElement('div'); d.className = 'skel-tile'; grid.appendChild(d); }
   }
-
   function renderGrid() {
-    var cards = visibleCards();
+    var cards = matches();
     grid.innerHTML = '';
-    empty.hidden = allCards.length > 0;
-    noResult.hidden = !(allCards.length > 0 && cards.length === 0);
-
     var filtering = query.trim() || activeSeries !== '全部';
-    resultMeta.textContent = filtering
-      ? '匹配 ' + cards.length + ' / ' + allCards.length + ' 张'
-      : '共 ' + allCards.length + ' 张藏品';
-
-    cards.forEach(function (card, i) {
+    resultMeta.textContent = filtering ? '匹配 ' + cards.length + ' / ' + allCards.length + ' 张' : '共 ' + allCards.length + ' 张藏品';
+    empty.hidden = allCards.length !== 0;
+    noResult.hidden = !(allCards.length > 0 && cards.length === 0);
+    cards.forEach(function (c, i) {
       var tile = document.createElement('button');
-      tile.type = 'button';
-      tile.className = 'card-tile';
+      tile.type = 'button'; tile.className = 'card-tile';
       tile.style.setProperty('--i', Math.min(i, 8));
-      tile.setAttribute('aria-label', '查看 ' + (card.title || card.id));
-
-      var cover = document.createElement('div');
-      cover.className = 'card-cover';
+      tile.setAttribute('aria-label', '查看 ' + (c.title || c.id));
+      var cover = document.createElement('div'); cover.className = 'card-cover';
       var img = document.createElement('img');
-      img.alt = card.title || card.id;
+      img.alt = c.title || c.id; img.decoding = 'async';
       if (i > 3) img.loading = 'lazy';
-      img.decoding = 'async';
       img.addEventListener('load', function () { img.classList.add('loaded'); });
-      img.src = './cards/' + encodeURIComponent(card.id) + '/' + card.cover.replace(/^\.\//, '');
+      img.src = './cards/' + encodeURIComponent(c.id) + '/' + c.cover.replace(/^\.\//, '');
       cover.appendChild(img);
-
-      var badge = document.createElement('span');
-      badge.className = 'card-badge';
-      badge.textContent = card.edition || 'COLLECTIBLE';
-      cover.appendChild(badge);
-
-      var info = document.createElement('div');
-      info.className = 'card-info';
-      var h = document.createElement('h2');
-      h.textContent = card.title || card.id;
-      var p = document.createElement('p');
-      p.textContent = card.collection ? card.collection + ' · ' + (card.subtitle || '') : (card.subtitle || 'HOLOGRAPHIC');
-      info.appendChild(h);
-      info.appendChild(p);
-
-      tile.appendChild(cover);
-      tile.appendChild(info);
-      tile.addEventListener('click', function () { openDetail(card); });
+      var badge = document.createElement('span'); badge.className = 'card-badge'; badge.textContent = c.edition || 'COLLECTIBLE'; cover.appendChild(badge);
+      var info = document.createElement('div'); info.className = 'card-info';
+      var h = document.createElement('h2'); h.textContent = c.title || c.id;
+      var p = document.createElement('p'); p.textContent = c.collection ? c.collection + ' · ' + (c.subtitle || '') : (c.subtitle || 'HOLOGRAPHIC');
+      info.appendChild(h); info.appendChild(p); cover.appendChild(info); tile.appendChild(cover);
+      tile.addEventListener('click', function () { openCard(c); });
       grid.appendChild(tile);
     });
   }
-
-  /* ---------------- 详情 ---------------- */
-  var currentCard = null;
-  function openDetail(card) {
-    currentCard = card;
-    frame.src = './viewer.html?id=' + encodeURIComponent(card.id);
-    detail.hidden = false;
-    detail.classList.remove('closing');
-    document.body.style.overflow = 'hidden';
-    // 与查看器共享主题
-    try { frame.contentWindow; } catch (e) {}
-  }
-  function closeDetail() {
-    if (detail.hidden) return;
-    detail.classList.add('closing');
-    setTimeout(function () {
-      detail.hidden = true;
-      detail.classList.remove('closing');
-      frame.src = 'about:blank';
-      document.body.style.overflow = '';
-    }, 230);
-  }
-  $('backBtn').addEventListener('click', closeDetail);
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !detail.hidden) closeDetail();
+  var searchTimer;
+  searchInput.addEventListener('input', function () {
+    searchClear.hidden = !searchInput.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { query = searchInput.value; renderGrid(); }, 130);
   });
-  window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'holo-close') closeDetail();
+  searchInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && searchInput.value) clearSearch();
   });
-
-  /* ---------------- 加载 ---------------- */
-  function load(force) {
-    renderSkeleton();
-    resultMeta.textContent = '正在读取卡册…';
-    return fetch(INDEX_URL, { cache: force ? 'reload' : 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('索引读取失败'); return r.json(); })
-      .then(function (data) {
-        allCards = data.cards || [];
-        updated.textContent = data.updated ? '更新于 ' + data.updated : '';
-        renderSeriesBar();
-        renderGrid();
-      })
-      .catch(function (e) {
-        grid.innerHTML = '';
-        resultMeta.textContent = '加载失败';
-        showToast('无法读取卡牌索引：' + e.message);
-      });
-  }
-
+  searchClear.addEventListener('click', clearSearch);
+  function clearSearch() { searchInput.value = ''; searchClear.hidden = true; query = ''; renderGrid(); searchInput.focus(); }
+  $('resetFilter').addEventListener('click', function () {
+    searchInput.value = ''; searchClear.hidden = true; query = ''; activeSeries = '全部'; renderChips(); renderGrid();
+  });
   $('refreshBtn').addEventListener('click', function () {
-    var btn = $('refreshBtn');
-    btn.style.transform = 'rotate(180deg)';
-    setTimeout(function () { btn.style.transform = ''; }, 300);
+    var b = $('refreshBtn'); b.style.transform = 'rotate(180deg)';
+    setTimeout(function () { b.style.transform = ''; }, 300);
     load(true).then(function () { showToast('已刷新'); });
   });
 
+  /* ---------------- 打开 / 关闭卡片（同页切换） ---------------- */
+  function openCard(card) {
+    current = card; viewerReady = false;
+    $('vSubtitle').textContent = card.subtitle || 'COLLECTIBLE';
+    $('vTitle').textContent = card.title || card.id;
+    $('vEdition').textContent = card.edition || '';
+    $('vFace').textContent = '正面';
+    $('vParams').hidden = true;
+    $('vParamsBtn').setAttribute('aria-expanded', 'false');
+    $('vParamsBtn').classList.remove('ui-hidden');
+    loading.hidden = false; loading.querySelector('span').innerHTML = '<span class="spin"></span>正在加载卡牌…';
+    library.hidden = true; viewer.hidden = false;
+    document.title = (card.title || '闪卡') + ' · LTZ 闪卡库';
+    var base = './cards/' + encodeURIComponent(card.id) + '/';
+    fetch(base + 'config.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw Error('配置读取失败'); return r.json(); })
+      .then(function (cfg) {
+        return window.HoloViewer.mount(stage, cfg, base, { onInteraction: touchUI });
+      })
+      .then(function () {
+        viewerReady = true; loading.hidden = true;
+        syncControlsFromParams();
+        // 默认沉浸：标题与提示隐藏，触摸屏幕才短暂浮现
+        $('vTop').classList.add('ui-hidden');
+        $('vHint').classList.add('ui-hidden');
+        $('vParamsBtn').classList.remove('ui-hidden');
+      })
+      .catch(function (e) {
+        loading.querySelector('span').textContent = '加载失败：' + e.message;
+        showToast('卡牌加载失败：' + e.message);
+      });
+  }
+  function closeCard() {
+    if (viewer.hidden) return;
+    if (viewerReady && window.HoloViewer) window.HoloViewer.unmount();
+    viewerReady = false; current = null;
+    viewer.hidden = true; library.hidden = false;
+    document.title = 'LTZ 闪卡库';
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+  }
+  $('vBack').addEventListener('click', closeCard);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !viewer.hidden) closeCard(); });
+
+  /* ---------------- 查看器控件（全部直接绑定） ---------------- */
+  $('vFlip').addEventListener('click', function () {
+    if (!viewerReady) return;
+    var back = window.HoloViewer.flip();
+    $('vFace').textContent = back ? '背面' : '正面'; touchUI();
+  });
+  $('vAuto').addEventListener('click', function () {
+    if (!viewerReady) return;
+    var on = window.HoloViewer.toggleAuto();
+    $('vAuto').setAttribute('aria-pressed', String(on)); touchUI();
+  });
+  $('vGyro').addEventListener('click', function () {
+    if (!viewerReady) return;
+    var btn = $('vGyro');
+    if (window.HoloViewer.getState().gyroOn) {
+      window.HoloViewer.setGyro(false); btn.setAttribute('aria-pressed', 'false');
+      showToast('陀螺仪已关闭'); return;
+    }
+    window.HoloViewer.requestGyro().then(function (ok) {
+      btn.setAttribute('aria-pressed', String(ok));
+      showToast(ok ? '陀螺仪已开启 · 倾斜手机转动卡片' : '无法启用陀螺仪，请检查浏览器权限');
+    });
+    touchUI();
+  });
+  $('vSave').addEventListener('click', function () {
+    if (!viewerReady) return;
+    var url = window.HoloViewer.capture();
+    if (!url) { showToast('保存失败'); return; }
+    var a = document.createElement('a');
+    a.download = (current.title || 'card') + '-holographic.png'; a.href = url; a.click();
+    showToast('已保存图片');
+  });
+  $('vFullscreen').addEventListener('click', function () {
+    var el = document.documentElement;
+    if (document.fullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen().catch(function () { showToast('此浏览器不支持全屏'); });
+    } else if (el.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
+    } else showToast('此浏览器不支持全屏');
+  });
+  document.addEventListener('fullscreenchange', function () {
+    $('vFullscreen').setAttribute('aria-pressed', String(!!document.fullscreenElement));
+  });
+
+  /* 参数面板：默认完全隐藏，点按钮展开 */
+  $('vParamsBtn').addEventListener('click', function () {
+    var p = $('vParams');
+    p.hidden = !p.hidden;
+    $('vParamsBtn').setAttribute('aria-expanded', String(!p.hidden));
+    $('vParamsBtn').classList.toggle('ui-hidden', !p.hidden);
+    if (!p.hidden) touchUI(true);
+  });
+  $('vParamsClose').addEventListener('click', function () {
+    $('vParams').hidden = true;
+    $('vParamsBtn').setAttribute('aria-expanded', 'false');
+    $('vParamsBtn').classList.remove('ui-hidden');
+  });
+  var ranges = [
+    ['foil', 'foilOut', 'uFoil', function (v) { return Math.round(v * 100) + '%'; }],
+    ['scale', 'scaleOut', 'uScale', function (v) { return Number(v).toFixed(2); }],
+    ['depth', 'depthOut', 'uDepth', function (v) { return Number(v).toFixed(2); }],
+    ['bgDepth', 'bgDepthOut', 'uBgDepth', function (v) { return Number(v).toFixed(2); }]
+  ];
+  function paintRange(input) {
+    var min = Number(input.min), max = Number(input.max), v = Number(input.value);
+    input.style.setProperty('--fill', ((v - min) / (max - min) * 100) + '%');
+  }
+  ranges.forEach(function (r) {
+    var input = $(r[0]);
+    input.addEventListener('input', function () {
+      paintRange(input);
+      $(r[1]).textContent = r[3](input.value);
+      if (viewerReady) window.HoloViewer.setParam(r[2], input.value);
+    });
+  });
+  function syncControlsFromParams() {
+    ranges.forEach(function (r) {
+      var v = window.HoloViewer.getParam(r[2]);
+      if (v == null) return;
+      $(r[0]).value = v; paintRange($(r[0])); $(r[1]).textContent = r[3](v);
+    });
+  }
+  $('vReset').addEventListener('click', function () {
+    if (!viewerReady) return;
+    window.HoloViewer.reset();
+    $('vFace').textContent = '正面';
+    $('vAuto').setAttribute('aria-pressed', 'false');
+    $('vGyro').setAttribute('aria-pressed', 'false');
+    syncControlsFromParams(); showToast('已重置');
+  });
+
+  /* 界面自动隐现：只隐藏信息、提示和参数按钮，保留操作按钮 */
+  var hideTimer;
+  function touchUI(force) {
+    if (!viewer.hidden) {
+      $('vTop').classList.remove('ui-hidden');
+      $('vHint').classList.remove('ui-hidden');
+      $('vParamsBtn').classList.remove('ui-hidden');
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(function () {
+        if (!$('vParams').hidden) return;
+        $('vTop').classList.add('ui-hidden');
+        $('vHint').classList.add('ui-hidden');
+        // 参数按钮常驻，方便随时调节
+      }, 3000);
+    }
+  }
+  stage.addEventListener('pointerdown', function () { touchUI(); });
+
+  /* ---------------- 数据加载 ---------------- */
+  function load(force) {
+    skeleton(); resultMeta.textContent = '正在读取卡册…';
+    return fetch(INDEX_URL, { cache: force ? 'reload' : 'no-store' })
+      .then(function (r) { if (!r.ok) throw Error('索引读取失败'); return r.json(); })
+      .then(function (data) {
+        allCards = data.cards || [];
+        updated.textContent = data.updated ? '更新于 ' + data.updated : '';
+        renderChips(); renderGrid();
+      })
+      .catch(function (e) { grid.innerHTML = ''; resultMeta.textContent = '加载失败'; showToast('无法读取卡牌索引：' + e.message); });
+  }
   load(false);
 
+  /* ---------------- SW：自动更新 ---------------- */
   if ('serviceWorker' in navigator) {
-    // 新版本 Service Worker 接管后自动刷新一次，避免用户看到旧缓存
     var refreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
+      if (refreshing) return; refreshing = true; location.reload();
     });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').then(function (reg) {
-        reg.update();
-      }).catch(function () {});
+      navigator.serviceWorker.register('./sw.js').then(function (reg) { reg.update(); }).catch(function () {});
     });
   }
 })();
