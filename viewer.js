@@ -31883,6 +31883,7 @@ void main() {
   var flipped = false;
   var gyroOn = false;
   var gyroBase = null;
+  var gyroPauseUntil = 0;
   var targetX = 0.025;
   var targetY = -0.13;
   var targetZoom = 1;
@@ -31895,7 +31896,6 @@ void main() {
   var pointers = /* @__PURE__ */ new Map();
   var downAt = /* @__PURE__ */ new Map();
   var pinchDist = 0;
-  var lastTap = { t: 0, x: 0, y: 0 };
   var vertex2 = `varying vec2 vUv;
 void main(){vUv=vec2(uv.x,1.0-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
   var shared = `precision highp float;
@@ -32020,7 +32020,10 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       e.preventDefault();
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       downAt.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 1) setAuto(false);
+      if (pointers.size === 1) {
+        setAuto(false);
+        gyroPauseUntil = performance.now() + 1800;
+      }
       if (pointers.size === 2) {
         const p = [...pointers.values()];
         pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
@@ -32052,20 +32055,9 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       notify();
     });
     const up = (e) => {
-      const d0 = downAt.get(e.pointerId);
       pointers.delete(e.pointerId);
       downAt.delete(e.pointerId);
       if (pointers.size < 2) pinchDist = 0;
-      if (!d0) return;
-      const now = performance.now();
-      if (Math.hypot(e.clientX - d0.x, e.clientY - d0.y) < 8) {
-        if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 32) {
-          flip();
-          lastTap = { t: 0, x: 0, y: 0 };
-          return;
-        }
-        lastTap = { t: now, x: e.clientX, y: e.clientY };
-      }
     };
     stage.addEventListener("pointerup", up);
     stage.addEventListener("pointercancel", up);
@@ -32077,7 +32069,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     }, { passive: false });
   }
   window.addEventListener("deviceorientation", (e) => {
-    if (!gyroOn || e.beta == null || e.gamma == null) return;
+    if (!gyroOn || e.beta == null || e.gamma == null || performance.now() < gyroPauseUntil) return;
     if (!gyroBase) gyroBase = { beta: e.beta, gamma: e.gamma };
     const base = flipped ? Math.PI : 0;
     targetY = base + MathUtils.clamp((e.gamma - gyroBase.gamma) * 0.016, -0.6, 0.6);
@@ -32185,6 +32177,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       downAt.clear();
       gyroOn = false;
       gyroBase = null;
+      gyroPauseUntil = 0;
       auto = false;
       renderer = composer = scene = camera = root = face = uniforms = stage = null;
     },
@@ -32199,6 +32192,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     setGyro(v) {
       gyroOn = !!v;
       gyroBase = null;
+      gyroPauseUntil = 0;
       return gyroOn;
     },
     toggleGyro() {
@@ -32215,6 +32209,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     flip() {
       flipped = !flipped;
       this.setAuto(false);
+      gyroBase = null;
       targetY = flipped ? Math.PI : 0;
       targetX = 0;
       return flipped;
@@ -32225,7 +32220,6 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       targetZoom = 1;
       flipped = false;
       this.setAuto(false);
-      this.setGyro(false);
       resize();
       const prm = config.parameters || {};
       const defs = { uFoil: prm.foil ?? 0.65, uScale: prm.subjectScale ?? 1.25, uDepth: prm.subjectDepth ?? 0.4, uBgDepth: prm.backgroundDepth ?? -0.25 };
@@ -32247,6 +32241,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     getState() {
       return { rotationX, rotationY, targetX, targetY, flipped, auto, gyroOn, targetZoom };
     },
+    resize,
     capture() {
       if (!renderer || !composer) return null;
       composer.render();
