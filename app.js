@@ -143,7 +143,8 @@
 
   /* ---------------- 打开 / 关闭卡片（同页切换） ---------------- */
   function openCard(card) {
-    current = card; viewerReady = false;
+    current = card; viewerReady = false; fsMode = false;
+    $('vFullscreen').setAttribute('aria-pressed', 'false');
     // 陀螺仪必须在用户手势内同步申请权限（iOS 要求），因此放在 fetch 之前
     var gyroPromise = null;
     try { if (window.HoloViewer) gyroPromise = window.HoloViewer.requestGyro(); } catch (e) {}
@@ -166,12 +167,8 @@
         viewerReady = true; loading.hidden = true;
         syncControlsFromParams();
         viewer.classList.remove('ui-hidden', 'ui-quiet');
-        // 非全屏：标题 3 秒后隐去；控件坞常驻
+        // 默认沉浸：标题 3 秒后隐去；控件坞常驻
         touchUI();
-        if (fsMode) {
-          viewer.classList.add('ui-hidden');
-          showToast('轻触屏幕显示操作', 2400);
-        }
         if (gyroPromise) {
           gyroPromise.then(function (ok) {
             $('vGyro').setAttribute('aria-pressed', String(!!ok));
@@ -191,7 +188,7 @@
     viewer.hidden = true; library.hidden = false;
     viewer.classList.remove('ui-hidden', 'ui-quiet');
     document.title = 'LTZ 闪卡库';
-    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    $('metaTheme').setAttribute('content', META[isDark(mode()) ? 'dark' : 'light']);
   }
   $('vBack').addEventListener('click', closeCard);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !viewer.hidden) closeCard(); });
@@ -229,48 +226,29 @@
     a.download = (current.title || 'card') + '-holographic.png'; a.href = url; a.click();
     showToast('已保存图片');
   });
-  // 安装后的 PWA 自身就是全屏，浏览器 Fullscreen API 此时检测不到
-  var installedFullscreen = matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
-  var fsMode = installedFullscreen;
-  $('vFullscreen').addEventListener('click', function () {
-    if (installedFullscreen) {
-      viewer.classList.toggle('ui-hidden');
-      return;
-    }
-    if (document.fullscreenElement) {
-      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
-      return;
-    }
-    var el = document.documentElement;
-    var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-    if (!req) {
-      // iOS Safari 不支持元素全屏：PWA 独立模式本身已是全屏
-      showToast('独立模式已是全屏；或用 Safari「分享 → 全屏」', 4000);
-      return;
-    }
-    try {
-      var p = req.call(el);
-      if (p && p.catch) p.catch(function () { showToast('此浏览器不支持全屏'); });
-    } catch (e) { showToast('此浏览器不支持全屏'); }
-  });
-  function syncFullscreen() {
-    fsMode = installedFullscreen || !!document.fullscreenElement;
+  /* ---------------- 沉浸模式（纯 CSS，不调用浏览器 Fullscreen API） ----------------
+     移动端浏览器 Fullscreen API 会让 WebGL 渲染缓冲重建，导致画面卡死甚至需要重开。
+     PWA 安装态本身已是 display:fullscreen；这里只做应用层 UI 隐藏，稳定且可控。 */
+  var fsMode = false; // 是否处于纯净沉浸态（默认隐藏全部 UI，轻触浮现）
+  function setImmersive(on, quiet) {
+    fsMode = !!on;
     $('vFullscreen').setAttribute('aria-pressed', String(fsMode));
-    document.body.classList.toggle('fs-mode', fsMode);
+    // 沉浸态把系统状态栏染成与画面一致的纯黑，减少割裂
+    $('metaTheme').setAttribute('content', fsMode ? '#000000' : META[isDark(mode()) ? 'dark' : 'light']);
     if (viewer.hidden) return;
     if (fsMode) {
       viewer.classList.add('ui-hidden');
       viewer.classList.remove('ui-quiet');
-      showToast('轻触屏幕显示操作 · 横屏自动适配', 3000);
+      if (!quiet) showToast('轻触屏幕显示操作 · 横屏自动转正', 2600);
     } else {
-      viewer.classList.remove('ui-hidden');
+      viewer.classList.remove('ui-hidden', 'ui-quiet');
       touchUI();
     }
-    if (viewerReady && window.HoloViewer.resize) setTimeout(function () { window.HoloViewer.resize(); }, 120);
   }
-  document.addEventListener('fullscreenchange', syncFullscreen);
+  $('vFullscreen').addEventListener('click', function () { setImmersive(!fsMode); });
   window.addEventListener('orientationchange', function () {
-    setTimeout(function () { if (viewerReady && window.HoloViewer.resize) window.HoloViewer.resize(); }, 350);
+    // 横竖屏切换后按新 aspect 重新双向适配（卡片始终完整显示）
+    setTimeout(function () { if (viewerReady && window.HoloViewer.resize) window.HoloViewer.resize(); }, 260);
   });
 
   /* 参数面板：默认完全隐藏，点底部坞最右按钮展开 */
