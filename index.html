@@ -29,7 +29,7 @@
       });
 
       // 版本自检：发现旧版缓存立即清除并重载一次，保证总能看到最新版
-      var VERSION = 'v8';
+      var VERSION = 'v9';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
@@ -37,8 +37,8 @@
             caches.keys().then(function (keys) {
               return Promise.all(keys.map(function (k) { return caches.delete(k); }));
             }).then(function () {
-              if (!sessionStorage.getItem('ltz-v8-reloaded')) {
-                sessionStorage.setItem('ltz-v8-reloaded', '1');
+              if (!sessionStorage.getItem('ltz-v9-reloaded')) {
+                sessionStorage.setItem('ltz-v9-reloaded', '1');
                 location.reload();
               }
             });
@@ -108,7 +108,7 @@
     </div>
 
     <footer class="foot">
-      <span>LTZ · 私人闪卡档案馆 · v8.0</span>
+      <span>LTZ · 私人闪卡档案馆 · v9.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -178,7 +178,7 @@
     <button id="installClose" class="sheet-close" type="button" aria-label="关闭">×</button>
     <p class="sheet-eyebrow">ADD TO HOME SCREEN</p>
     <h2 id="installSheetTitle">安装到桌面</h2>
-    <p class="sheet-desc">这次浏览器没有弹出安装提示。删除桌面图标后，系统会暂时不再自动提示，按下面的方法手动添加即可。</p>
+    <p class="sheet-desc">浏览器没有弹出安装提示，或者装完找不到图标？按下面的方法处理即可。</p>
 
     <div class="sheet-auto">
       <button id="installRetry" class="sheet-primary" type="button">再次尝试自动安装</button>
@@ -205,15 +205,28 @@
       <p class="sheet-note">如果菜单里只有“添加到主屏幕”，选它也可以。</p>
     </div>
 
+    <details class="sheet-more">
+      <summary>安装成功但桌面没有图标？</summary>
+      <div class="sheet-more-body">
+        <ol>
+          <li>从屏幕底部上滑打开 <b>应用抽屉</b>，找「闪卡库」</li>
+          <li>长按图标 → <b>添加到主屏幕</b>，拖到桌面</li>
+          <li>去「设置 → 应用设置 → 应用管理 → Chrome → 权限管理」开启 <b>创建桌面快捷方式</b></li>
+          <li>再检查「设置 → 桌面 → 自动添加图标」是否打开</li>
+        </ol>
+        <p class="sheet-note">如果抽屉里也没有，先卸载旧的「闪卡库」，再回来点「再次尝试自动安装」。</p>
+      </div>
+    </details>
+
     <p class="sheet-foot">装好后从桌面图标打开，就是全屏独立窗口。</p>
   </section>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer.js?v=8"></script>
-<script src="./lenticular-viewer.js?v=8"></script>
-<script src="./viewer-bridge.js?v=8"></script>
-<script src="./app.js?v=8" defer></script>
+<script src="./viewer.js?v=9"></script>
+<script src="./lenticular-viewer.js?v=9"></script>
+<script src="./viewer-bridge.js?v=9"></script>
+<script src="./app.js?v=9" defer></script>
 </body>
 </html>
