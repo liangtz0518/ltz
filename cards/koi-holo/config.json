@@ -1,0 +1,33 @@
+{
+  "mode": "holographic",
+  "title": "墨锦鲤",
+  "subtitle": "INK KOI · 水镜之灵",
+  "technique": "锦鲤跃渊",
+  "tagline": "一尾游墨，映月成光",
+  "edition": "001 / 001",
+  "collection": "个人全息典藏",
+  "description": "全彩浮世绘构图与水墨动漫勾线叠加的多层镭射收藏卡。",
+  "font": "C:/Windows/Fonts/simkai.ttf",
+  "parameters": {
+    "subjectScale": 1.25,
+    "subjectDepth": 0.4,
+    "backgroundDepth": -0.25,
+    "foil": 1.0,
+    "particles": 1.0,
+    "glow": 0.85
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "assets": {
+    "subject": "./assets/subject.png",
+    "background": "./assets/background.png",
+    "text": "./assets/text.png",
+    "lineart": "./assets/lineart.png",
+    "model": "./assets/card.glb"
+  }
+}
