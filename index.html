@@ -22,7 +22,7 @@
       document.documentElement.dataset.themeMode = mode;
 
       // 版本自检：发现旧版缓存立即清除并重载一次，保证总能看到最新版
-      var VERSION = 'v5';
+      var VERSION = 'v6';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
@@ -30,8 +30,8 @@
             caches.keys().then(function (keys) {
               return Promise.all(keys.map(function (k) { return caches.delete(k); }));
             }).then(function () {
-              if (!sessionStorage.getItem('ltz-v5-reloaded')) {
-                sessionStorage.setItem('ltz-v5-reloaded', '1');
+              if (!sessionStorage.getItem('ltz-v6-reloaded')) {
+                sessionStorage.setItem('ltz-v6-reloaded', '1');
                 location.reload();
               }
             });
@@ -101,7 +101,7 @@
     </div>
 
     <footer class="foot">
-      <span>LTZ · 私人闪卡档案馆 · v5.0</span>
+      <span>LTZ · 私人闪卡档案馆 · v6.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -166,7 +166,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer.js?v=5"></script>
-<script src="./app.js?v=5" defer></script>
+<script src="./viewer.js?v=6"></script>
+<script src="./app.js?v=6" defer></script>
 </body>
 </html>
