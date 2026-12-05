@@ -40,31 +40,73 @@
 
   /* ---------------- 安装到桌面 ---------------- */
   var deferred = null;
-  var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  var installBtn = $('installBtn'), installLabel = $('installLabel');
-  if (standalone) {
+  var installBtn = $('installBtn'), installLabel = $('installLabel'), installSheet = $('installSheet');
+  var standalone = matchMedia('(display-mode: standalone)').matches
+    || matchMedia('(display-mode: fullscreen)').matches
+    || navigator.standalone === true;
+
+  function isMiBrowser() { return /MiuiBrowser|MiBrowser|MIUI\s*Browser|XiaoMi/i.test(navigator.userAgent); }
+  function markInstalled() {
     installLabel.textContent = '已安装';
     installBtn.disabled = true;
     installBtn.style.opacity = '.6';
-  } else {
-    window.addEventListener('beforeinstallprompt', function (e) {
-      e.preventDefault(); deferred = e; installLabel.textContent = '安装';
-    });
-    installBtn.addEventListener('click', function () {
-      if (deferred) {
-        deferred.prompt();
-        deferred.userChoice.then(function (r) {
-          if (r.outcome === 'accepted') { installLabel.textContent = '已安装'; installBtn.disabled = true; }
-          deferred = null;
-        });
-      } else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
-        showToast('点 Safari 底部分享按钮 →「添加到主屏幕」', 4200);
-      } else {
-        showToast('Chrome 菜单 ⋮ →「安装应用」（不是「添加到主屏幕」）', 4600);
-      }
-    });
   }
-  window.addEventListener('appinstalled', function () { installLabel.textContent = '已安装'; installBtn.disabled = true; });
+  function openInstallSheet() {
+    $('miSteps').hidden = !isMiBrowser();
+    $('genericSteps').hidden = isMiBrowser();
+    installSheet.hidden = false;
+    requestAnimationFrame(function () { installSheet.classList.add('show'); });
+  }
+  function closeInstallSheet() {
+    installSheet.classList.remove('show');
+    setTimeout(function () { installSheet.hidden = true; }, 240);
+  }
+  function tryInstall() {
+    var p = window.__ltzInstallPrompt || deferred;
+    if (!p) { openInstallSheet(); return; }
+    window.__ltzInstallPrompt = null; deferred = null;
+    var choice = null;
+    try { choice = p.prompt(); } catch (e) { openInstallSheet(); return; }
+    Promise.resolve(choice).then(function () { return p.userChoice; }).then(function (r) {
+      if (r && r.outcome === 'accepted') { markInstalled(); closeInstallSheet(); showToast('安装完成，去桌面看看'); }
+      else showToast('已取消，随时可以再点安装', 3200);
+    }).catch(function () { openInstallSheet(); });
+  }
+
+  if (standalone) {
+    markInstalled();
+  } else {
+    // 双保险：早期脚本已捕获一次；这里再监听一次，覆盖后到的事件
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferred = e;
+    });
+    installBtn.addEventListener('click', tryInstall);
+    $('installClose').addEventListener('click', closeInstallSheet);
+    installSheet.addEventListener('click', function (e) { if (e.target === installSheet) closeInstallSheet(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !installSheet.hidden) closeInstallSheet();
+    });
+    $('installRetry').addEventListener('click', function () {
+      if (window.__ltzInstallPrompt || deferred) { closeInstallSheet(); tryInstall(); }
+      else showToast('还是没有收到安装提示，请按下面的步骤手动添加', 3800);
+    });
+    $('installCopy').addEventListener('click', function () {
+      var url = location.origin + location.pathname;
+      function done() { showToast('网址已复制，可粘贴到浏览器打开'); }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { showToast(url, 5000); }
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback);
+      else fallback();
+    });
+    // 直接打开安装帮助：/ ?install=help
+    if (/[?&]install=help/.test(location.search)) openInstallSheet();
+  }
+  window.addEventListener('appinstalled', markInstalled);
 
   /* ---------------- 搜索 / 筛选 ---------------- */
   function textOf(c) { return [c.title, c.subtitle, c.collection, c.edition, (c.tags || []).join(' ')].filter(Boolean).join(' ').toLowerCase(); }
