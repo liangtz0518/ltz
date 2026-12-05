@@ -1,15 +1,26 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#08090c">
+  <meta name="theme-color" content="#0a0b0e" id="metaTheme">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LTZ 闪卡库</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./app.css">
+  <script>
+    /* 首屏前应用主题，避免闪烁 */
+    (function () {
+      var mode = 'dark';
+      try { mode = localStorage.getItem('ltz-theme') || 'dark'; } catch (e) {}
+      var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.themeMode = mode;
+    })();
+  </script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -20,8 +31,18 @@
       <span class="brand-text">闪卡库</span>
     </div>
     <div class="top-actions">
-      <span id="cardCount" class="count">正在加载…</span>
-      <button id="refreshBtn" class="icon-btn" type="button" aria-label="刷新卡牌列表">↻</button>
+      <button id="installBtn" class="pill-btn" type="button" hidden>
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3v10m0 0 4-4m-4 4-4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        安装
+      </button>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="切换主题模式">
+        <svg class="ic-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 13.2A8.5 8.5 0 0 1 10.8 4 7 7 0 1 0 20 13.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="ic-auto" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>
+      </button>
+      <button id="refreshBtn" class="icon-btn" type="button" aria-label="刷新卡牌列表">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </div>
   </header>
 
@@ -29,15 +50,32 @@
     <section class="intro">
       <p class="eyebrow">HOLOGRAPHIC COLLECTION</p>
       <h1>我的闪卡</h1>
-      <p class="lead">每一张都会随视角流光溢彩。点开卡牌，拖动旋转、翻面、查看细节。</p>
+      <p class="lead">每一张都会随视角流光溢彩。点开卡牌，转动手机或拖动屏幕，看它发光。</p>
     </section>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="搜索卡名、标签、系列…" autocomplete="off" enterkeyhint="search" aria-label="搜索闪卡">
+        <button id="searchClear" class="search-clear" type="button" aria-label="清空搜索" hidden>×</button>
+      </div>
+      <div id="seriesBar" class="series-bar" role="tablist" aria-label="按系列筛选"></div>
+    </div>
+
+    <p id="resultMeta" class="result-meta" aria-live="polite"></p>
 
     <section id="cardGrid" class="grid" aria-label="闪卡列表"></section>
 
     <div id="empty" class="empty" hidden>
-      <div class="empty-icon">◇</div>
-      <h2>还没有闪卡</h2>
-      <p>把卡片文件夹放进仓库的 cards 目录，并更新 index.json 即可。</p>
+      <div class="empty-glyph">◇</div>
+      <h2>卡册还是空的</h2>
+      <p>把卡片文件夹放进仓库的 cards 目录，更新 index.json，再回来刷新。</p>
+    </div>
+    <div id="noResult" class="empty" hidden>
+      <div class="empty-glyph">⌕</div>
+      <h2>没有找到匹配的闪卡</h2>
+      <p>换个关键词试试，或者清除筛选条件。</p>
+      <button id="resetFilter" class="pill-btn" type="button">清除搜索与筛选</button>
     </div>
 
     <footer class="foot">
@@ -46,16 +84,11 @@
     </footer>
   </main>
 
-  <section id="detailView" class="detail-view" hidden>
-    <header class="detail-bar">
-      <button id="backBtn" class="back-btn" type="button">‹ 返回</button>
-      <div class="detail-title">
-        <strong id="detailTitle">卡牌</strong>
-        <span id="detailEdition"></span>
-      </div>
-      <button id="openViewerBtn" class="text-btn" type="button">全屏</button>
-    </header>
-    <iframe id="viewerFrame" class="viewer-frame" title="闪卡查看器" allow="fullscreen; autoplay"></iframe>
+  <section id="detailView" class="detail-view" hidden aria-label="卡牌详情">
+    <iframe id="viewerFrame" class="viewer-frame" title="闪卡查看器" allow="fullscreen; accelerometer; gyroscope"></iframe>
+    <button id="backBtn" class="float-back" type="button" aria-label="返回列表">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
   </section>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
