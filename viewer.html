@@ -1,65 +1,153 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#08090c">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#0a0b0e" id="metaTheme">
   <title>闪卡查看器</title>
   <link rel="stylesheet" href="./app.css">
+  <script>
+    (function () {
+      var mode = 'dark';
+      try { mode = localStorage.getItem('ltz-theme') || 'dark'; } catch (e) {}
+      var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.themeMode = mode;
+    })();
+  </script>
 </head>
 <body class="viewer-body">
-  <div class="viewer-shell">
-    <header class="viewer-head">
-      <div>
-        <p id="subtitle" class="viewer-kicker">COLLECTIBLE</p>
-        <h1 id="card-title">闪卡</h1>
-      </div>
-      <span id="edition" class="viewer-edition">001 / 001</span>
-    </header>
+  <div id="stage" class="v-stage" tabindex="0" role="img" aria-label="拖动旋转卡牌，双指缩放，双击翻面"></div>
+  <div class="v-vignette" aria-hidden="true"></div>
 
-    <div id="stage" class="viewer-stage" tabindex="0" role="img" aria-label="拖动旋转卡牌，点击翻面">
-      <div id="loading" role="status">正在加载卡牌…</div>
-    </div>
-    <output id="view-label" class="view-label">正面</output>
+  <div id="loading" class="v-loading" role="status">
+    <span><span class="spin" aria-hidden="true"></span>正在加载卡牌…</span>
+  </div>
 
-    <div class="viewer-actions">
-      <button id="auto" type="button" aria-pressed="false">自动</button>
-      <button id="flip" type="button">翻面</button>
-      <button id="reset" type="button">重置</button>
-      <button id="save" type="button">保存图片</button>
-    </div>
+  <header id="vTop" class="v-top">
+    <p id="subtitle" class="v-kicker">COLLECTIBLE</p>
+    <h1 id="card-title" class="v-title">闪卡</h1>
+    <span id="edition" class="v-edition"></span>
+  </header>
 
-    <section class="viewer-controls" aria-label="材质调节">
+  <output id="view-label" class="v-face">正面</output>
+
+  <div id="vActions" class="v-actions">
+    <button id="flip" class="v-fab" type="button" aria-label="翻面">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14.9-3M20 15a8 8 0 0 1-14.9 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.5 2.5v4h-4M5.5 21.5v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="auto" class="v-fab" type="button" aria-pressed="false" aria-label="自动旋转">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="gyro" class="v-fab" type="button" aria-pressed="false" aria-label="陀螺仪视角">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(-24 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(24 12 12)"/></svg>
+    </button>
+    <button id="save" class="v-fab" type="button" aria-label="保存当前画面">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 18v1.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+
+  <p id="vHint" class="v-hint">拖动旋转 · 双击翻面 · 双指缩放 · 开启陀螺仪随手机转动</p>
+
+  <section id="sheet" class="v-sheet" aria-label="参数调节">
+    <button id="sheetHandle" class="v-sheet-handle" type="button" aria-expanded="false" aria-controls="sheetBody">
+      <span class="grip" aria-hidden="true"></span>
+      <span class="label">参数调节</span>
+    </button>
+    <div id="sheetBody" class="v-sheet-body">
       <label><span>镭射强度 <output id="foil-value">100%</output></span><input id="foil" type="range" min="0" max="1.2" step="0.01" value="1"></label>
       <label><span>主体缩放 <output id="scale-value">1.25</output></span><input id="scale" type="range" min="1" max="1.7" step="0.01" value="1.25"></label>
       <label><span>主体景深 <output id="depth-value">0.40</output></span><input id="depth" type="range" min="0" max="0.8" step="0.01" value="0.4"></label>
       <label><span>背景景深 <output id="bg-depth-value">−0.25</output></span><input id="bg-depth" type="range" min="-0.65" max="0" step="0.01" value="-0.25"></label>
-    </section>
+      <button id="reset" class="pill-btn" type="button" style="justify-self:center">重置视角与参数</button>
+    </div>
+  </section>
 
-    <p class="viewer-hint">拖动旋转 · 双指缩放 · 点击翻面 · 键盘 F / R</p>
-  </div>
+  <button id="vBack" class="float-back" type="button" aria-label="返回" hidden>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
 
   <script>
-    (async function () {
-      const id = new URLSearchParams(location.search).get('id');
-      if (!id) { document.getElementById('loading').textContent = '缺少卡牌编号'; return; }
-      const base = 'cards/' + encodeURIComponent(id) + '/';
-      try {
-        const res = await fetch(base + 'config.json', { cache: 'no-store' });
-        if (!res.ok) throw new Error('配置读取失败');
-        const cfg = await res.json();
-        for (const key of ['subject', 'background', 'text', 'lineart']) {
-          cfg.assets[key] = base + cfg.assets[key].replace(/^\.\//, '');
-        }
-        cfg.assets.model = base + cfg.assets.model.replace(/^\.\//, '');
-        window.__HOLO_CONFIG = cfg;
-        document.title = (cfg.title || '闪卡') + ' · LTZ 闪卡库';
-        const s = document.createElement('script');
-        s.src = './viewer.js?v=1';
-        document.body.appendChild(s);
-      } catch (e) {
-        document.getElementById('loading').textContent = '加载失败：' + e.message;
+    (function () {
+      /* ---------- 主题同步（被父页面切换时跟随） ---------- */
+      var metaTheme = document.getElementById('metaTheme');
+      var COLORS = { dark: '#0a0b0e', light: '#f3f1ea' };
+      function syncTheme() {
+        var mode = 'dark';
+        try { mode = localStorage.getItem('ltz-theme') || 'dark'; } catch (e) {}
+        var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.dataset.themeMode = mode;
+        metaTheme.setAttribute('content', COLORS[dark ? 'dark' : 'light']);
+        if (window.__holoApplyTheme) window.__holoApplyTheme();
       }
+      window.addEventListener('storage', syncTheme);
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTheme);
+      window.__syncViewerTheme = syncTheme;
+
+      /* ---------- 独立打开时的返回键 ---------- */
+      var back = document.getElementById('vBack');
+      if (window.parent === window) {
+        back.hidden = false;
+        back.addEventListener('click', function () { history.back(); });
+      }
+
+      /* ---------- 界面自动隐现（沉浸感） ---------- */
+      var chrome = [document.getElementById('vTop'), document.getElementById('vActions'),
+                    document.getElementById('vHint'), document.getElementById('view-label')];
+      var hideTimer = null;
+      var sheet = document.getElementById('sheet');
+      function showUI() {
+        chrome.forEach(function (el) { el.classList.remove('hidden-ui'); });
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(function () {
+          if (sheet.classList.contains('open')) return;
+          chrome.forEach(function (el) { el.classList.add('hidden-ui'); });
+        }, 2800);
+      }
+      document.getElementById('stage').addEventListener('pointerdown', showUI);
+      showUI();
+
+      /* ---------- 底部抽屉 ---------- */
+      var handle = document.getElementById('sheetHandle');
+      handle.addEventListener('click', function () {
+        var open = sheet.classList.toggle('open');
+        handle.setAttribute('aria-expanded', String(open));
+        showUI();
+      });
+
+      /* ---------- 滑杆填充色 ---------- */
+      function paintRange(input) {
+        var min = Number(input.min), max = Number(input.max), v = Number(input.value);
+        input.style.setProperty('--fill', ((v - min) / (max - min) * 100) + '%');
+      }
+      document.querySelectorAll('input[type="range"]').forEach(function (input) {
+        paintRange(input);
+        input.addEventListener('input', function () { paintRange(input); });
+      });
+
+      /* ---------- 加载卡片配置 ---------- */
+      (async function () {
+        var id = new URLSearchParams(location.search).get('id');
+        var loading = document.getElementById('loading');
+        if (!id) { loading.textContent = '缺少卡牌编号'; return; }
+        var base = 'cards/' + encodeURIComponent(id) + '/';
+        try {
+          var res = await fetch(base + 'config.json', { cache: 'no-store' });
+          if (!res.ok) throw new Error('配置读取失败');
+          var cfg = await res.json();
+          ['subject', 'background', 'text', 'lineart', 'model'].forEach(function (key) {
+            cfg.assets[key] = base + cfg.assets[key].replace(/^\.\//, '');
+          });
+          window.__HOLO_CONFIG = cfg;
+          document.title = (cfg.title || '闪卡') + ' · LTZ 闪卡库';
+          var s = document.createElement('script');
+          s.src = './viewer.js?v=3';
+          document.body.appendChild(s);
+        } catch (e) {
+          loading.textContent = '加载失败：' + e.message;
+        }
+      })();
     })();
   </script>
 </body>
