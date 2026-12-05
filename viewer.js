@@ -31998,16 +31998,27 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       if (old) old.dispose();
     }
   }
+  var CARD_W = 6.3;
+  var CARD_H = 9.45;
+  var FIT_MARGIN = 1.1;
+  var lastW = 0;
+  var lastH = 0;
   function resize() {
-    if (!renderer || !stage) return;
+    if (!renderer || !stage || !camera) return;
     const w = stage.clientWidth, h = stage.clientHeight;
-    if (!w || !h) return;
-    const aspect2 = w / h, halfH = 5.65 / targetZoom;
+    if (!w || !h || w < 2 || h < 2) return;
+    const aspect2 = w / h;
+    const halfByH = CARD_H * FIT_MARGIN / 2;
+    const halfByW = CARD_W * FIT_MARGIN / (2 * aspect2);
+    const halfH = Math.max(halfByH, halfByW) / targetZoom;
     camera.left = -halfH * aspect2;
     camera.right = halfH * aspect2;
     camera.top = halfH;
     camera.bottom = -halfH;
     camera.updateProjectionMatrix();
+    if (w === lastW && h === lastH) return;
+    lastW = w;
+    lastH = h;
     renderer.setSize(w, h);
     composer.setSize(w, h);
   }
@@ -32239,7 +32250,18 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       return uniforms && uniforms[name] ? uniforms[name].value : null;
     },
     getState() {
-      return { rotationX, rotationY, targetX, targetY, flipped, auto, gyroOn, targetZoom };
+      return {
+        rotationX,
+        rotationY,
+        targetX,
+        targetY,
+        flipped,
+        auto,
+        gyroOn,
+        targetZoom,
+        frustum: camera ? { l: camera.left, r: camera.right, t: camera.top, b: camera.bottom } : null,
+        card: { w: CARD_W, h: CARD_H, margin: FIT_MARGIN }
+      };
     },
     resize,
     capture() {
