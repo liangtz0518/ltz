@@ -201,49 +201,42 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .v-kicker { margin: 0 0 4px; color: var(--gold-soft); font-size: 9px; font-weight: 700; letter-spacing: .26em; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
 .v-title { margin: 0; color: #f8f6f0; font-size: 19px; font-weight: 700; letter-spacing: .04em; text-shadow: 0 1px 10px rgba(0,0,0,.55); }
 .v-edition { margin-top: 4px; color: rgba(248,246,240,.62); font-size: 10px; letter-spacing: .14em; }
-.v-face {
-  position: fixed; z-index: 2; top: calc(max(14px, env(safe-area-inset-top)) + 14px);
-  right: calc(max(14px, env(safe-area-inset-right)) + 2px);
-  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--bg-glass); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
-  color: var(--text-2); font-size: 10.5px; letter-spacing: .18em; pointer-events: none;
-}
-
 .v-topbar {
-  position: fixed; z-index: 4; top: calc(max(14px, env(safe-area-inset-top)) + 4px);
-  left: calc(max(14px, env(safe-area-inset-left)) + 4px);
-  display: flex; gap: 12px;
+  position: fixed; z-index: 4; top: calc(max(10px, env(safe-area-inset-top)) + 4px);
+  left: calc(max(10px, env(safe-area-inset-left)) + 4px);
+  display: flex; gap: 8px;
 }
-.v-actions {
-  position: fixed; z-index: 4; right: calc(max(14px, env(safe-area-inset-right)) + 4px);
-  bottom: calc(86px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px;
+.v-mini {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  border: 1px solid var(--line); background: rgba(10,11,14,.42);
+  backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); color: rgba(244,242,236,.78);
+  transition: transform var(--tap) var(--ease-out-quart), color var(--state), border-color var(--state);
 }
-.v-fab {
-  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
-  border: 1px solid var(--line-strong); background: var(--bg-glass);
-  backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass); color: var(--text);
-  box-shadow: 0 4px 16px rgba(0,0,0,.24);
-  transition: transform var(--tap) var(--ease-out-quart), border-color var(--state), color var(--state), box-shadow var(--state);
-}
-.v-fab:active { transform: scale(.86); }
-.v-fab[aria-pressed="true"] {
-  border-color: var(--line-gold); color: var(--gold);
-  box-shadow: 0 0 0 1px var(--line-gold), 0 4px 18px rgba(216,181,118,.26);
-}
+.v-mini:active { transform: scale(.86); }
+.v-mini[aria-pressed="true"] { color: var(--gold); border-color: var(--line-gold); }
 
-.v-params-btn {
+/* 底部单行控件坞：不遮挡卡面，长按/拖拽区不占用 */
+.v-dock {
   position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
-  bottom: calc(22px + env(safe-area-inset-bottom));
-  display: inline-flex; align-items: center; gap: 8px;
-  min-height: 48px; padding: 0 22px; border-radius: 999px;
-  border: 1px solid var(--line-gold); background: var(--bg-glass);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 2px;
+  padding: 5px 7px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(10,11,14,.56);
   backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
-  color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .08em;
-  box-shadow: 0 8px 26px rgba(0,0,0,.3);
-  transition: transform var(--tap) var(--ease-out-quart), opacity var(--state);
+  box-shadow: 0 8px 28px rgba(0,0,0,.3);
 }
-.v-params-btn:active { transform: translateX(-50%) scale(.94); }
-.v-params-btn.ui-hidden { opacity: 0; pointer-events: none; }
+.v-dock-btn {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  color: rgba(244,242,236,.72);
+  transition: transform var(--tap) var(--ease-out-quart), color var(--state), background var(--state);
+}
+.v-dock-btn:active { transform: scale(.84); background: rgba(255,255,255,.08); }
+.v-dock-btn[aria-pressed="true"] { color: var(--gold); background: rgba(216,181,118,.14); }
+.v-dock-sep { width: 1px; height: 20px; margin: 0 3px; background: var(--line-strong); }
+:root[data-theme="light"] .v-mini,
+:root[data-theme="light"] .v-dock { background: rgba(252,250,244,.72); border-color: rgba(23,20,12,.16); }
+:root[data-theme="light"] .v-dock-btn { color: rgba(28,26,21,.68); }
+:root[data-theme="light"] .v-dock-btn[aria-pressed="true"] { color: var(--gold); }
 
 .v-params {
   position: fixed; z-index: 5; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
@@ -269,13 +262,22 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20p
 input[type="range"]::-moz-range-track { height: 3px; border-radius: 999px; background: var(--line-strong); }
 input[type="range"]::-moz-range-progress { height: 3px; border-radius: 999px; background: var(--gold); }
 input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-gold); background: var(--bg-raise); }
-.v-hint {
-  position: fixed; z-index: 2; left: 0; right: 0; bottom: calc(80px + env(safe-area-inset-bottom));
-  text-align: center; color: rgba(246,244,238,.55); font-size: 10.5px; letter-spacing: .12em;
-  pointer-events: none; text-shadow: 0 1px 6px rgba(0,0,0,.5); transition: opacity var(--layout);
+/* 沉浸：ui-quiet 只隐去顶部信息；ui-hidden 隐去全部控件（全屏默认态） */
+.v-chrome { transition: opacity var(--layout) var(--ease-out-quart), transform var(--layout) var(--ease-out-quart); }
+.viewer-view.ui-quiet .v-top { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+.viewer-view.ui-hidden .v-chrome { opacity: 0; pointer-events: none; }
+.viewer-view.ui-hidden .v-top { transform: translateY(-8px); }
+.viewer-view.ui-hidden .v-dock { transform: translateX(-50%) translateY(10px); }
+.viewer-view.ui-hidden .v-params { transform: translateX(-50%) translateY(16px); }
+
+/* 横屏：卡片按高度自适应，控件坞收窄贴底 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .v-top { padding-top: 6px; }
+  .v-title { font-size: 15px; }
+  .v-kicker, .v-edition { display: none; }
+  .v-dock { bottom: 8px; }
+  .v-params { bottom: 8px; width: min(460px, 70vw); }
 }
-:root[data-theme="light"] .v-hint { color: rgba(28,26,21,.5); text-shadow: none; }
-.v-hint.ui-hidden { opacity: 0; }
 
 .toast {
   position: fixed; z-index: var(--z-toast); left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
