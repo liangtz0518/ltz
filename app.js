@@ -41,6 +41,8 @@
   /* ---------------- 安装到桌面 ---------------- */
   var deferred = null;
   var installBtn = $('installBtn'), installLabel = $('installLabel'), installSheet = $('installSheet');
+  var installEventSeen = !!window.__ltzInstallPrompt;
+  var appInstalledSeen = false, lastChoice = '未触发';
   var standalone = matchMedia('(display-mode: standalone)').matches
     || matchMedia('(display-mode: fullscreen)').matches
     || navigator.standalone === true;
@@ -51,10 +53,28 @@
     installBtn.disabled = true;
     installBtn.style.opacity = '.6';
   }
+  function renderDebug() {
+    var el = $('installDebug');
+    if (!el) return;
+    var swState = !('serviceWorker' in navigator) ? '不支持'
+      : (navigator.serviceWorker.controller ? '已控制' : '未控制');
+    el.textContent = [
+      '安装事件：' + ((window.__ltzInstallPrompt || deferred) ? '已收到' : (installEventSeen ? '已用过' : '未收到')),
+      '安装完成事件：' + (appInstalledSeen ? '已收到' : '未收到'),
+      '用户选择：' + lastChoice,
+      '显示模式：' + (matchMedia('(display-mode: standalone)').matches ? 'standalone'
+        : matchMedia('(display-mode: fullscreen)').matches ? 'fullscreen' : 'browser'),
+      'navigator.standalone：' + (navigator.standalone === true),
+      'Service Worker：' + swState,
+      '当前网址：' + location.href,
+      'UA：' + navigator.userAgent
+    ].join('\n');
+  }
   function openInstallSheet() {
     $('miSteps').hidden = !isMiBrowser();
     $('genericSteps').hidden = isMiBrowser();
     installSheet.hidden = false;
+    renderDebug();
     requestAnimationFrame(function () { installSheet.classList.add('show'); });
   }
   function closeInstallSheet() {
@@ -68,8 +88,15 @@
     var choice = null;
     try { choice = p.prompt(); } catch (e) { openInstallSheet(); return; }
     Promise.resolve(choice).then(function () { return p.userChoice; }).then(function (r) {
-      if (r && r.outcome === 'accepted') { markInstalled(); closeInstallSheet(); showToast('安装完成，去桌面看看'); }
-      else showToast('已取消，随时可以再点安装', 3200);
+      lastChoice = (r && r.outcome) ? r.outcome : '未知';
+      if (lastChoice === 'accepted') {
+        // 用户点了安装 ≠ 系统真的装好；只有 appinstalled 才算完成
+        closeInstallSheet();
+        showToast('已提交安装，请查看桌面或应用列表', 4200);
+      } else {
+        showToast('已取消，随时可以再点安装', 3200);
+      }
+      renderDebug();
     }).catch(function () { openInstallSheet(); });
   }
 
@@ -78,7 +105,7 @@
   } else {
     // 双保险：早期脚本已捕获一次；这里再监听一次，覆盖后到的事件
     window.addEventListener('beforeinstallprompt', function (e) {
-      e.preventDefault(); deferred = e;
+      e.preventDefault(); deferred = e; installEventSeen = true; renderDebug();
     });
     installBtn.addEventListener('click', tryInstall);
     $('installClose').addEventListener('click', closeInstallSheet);
@@ -106,7 +133,11 @@
     // 直接打开安装帮助：/ ?install=help
     if (/[?&]install=help/.test(location.search)) openInstallSheet();
   }
-  window.addEventListener('appinstalled', markInstalled);
+  window.addEventListener('appinstalled', function () {
+    appInstalledSeen = true; lastChoice = 'installed';
+    markInstalled(); renderDebug();
+  });
+  renderDebug();
 
   /* ---------------- 搜索 / 筛选 ---------------- */
   function textOf(c) { return [c.title, c.subtitle, c.collection, c.edition, (c.tags || []).join(' ')].filter(Boolean).join(' ').toLowerCase(); }
