@@ -60,7 +60,7 @@
       } else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
         showToast('点 Safari 底部分享按钮 →「添加到主屏幕」', 4200);
       } else {
-        showToast('浏览器菜单 →「安装应用」或「添加到主屏幕」', 4200);
+        showToast('Chrome 菜单 ⋮ →「安装应用」（不是「添加到主屏幕」）', 4600);
       }
     });
   }
@@ -144,13 +144,15 @@
   /* ---------------- 打开 / 关闭卡片（同页切换） ---------------- */
   function openCard(card) {
     current = card; viewerReady = false;
+    // 陀螺仪必须在用户手势内同步申请权限（iOS 要求），因此放在 fetch 之前
+    var gyroPromise = null;
+    try { if (window.HoloViewer) gyroPromise = window.HoloViewer.requestGyro(); } catch (e) {}
     $('vSubtitle').textContent = card.subtitle || 'COLLECTIBLE';
     $('vTitle').textContent = card.title || card.id;
-    $('vEdition').textContent = card.edition || '';
-    $('vFace').textContent = '正面';
+    $('vEdition').textContent = (card.edition ? card.edition + ' · ' : '') + '正面';
+    $('vGyro').setAttribute('aria-pressed', 'false');
     $('vParams').hidden = true;
     $('vParamsBtn').setAttribute('aria-expanded', 'false');
-    $('vParamsBtn').classList.remove('ui-hidden');
     loading.hidden = false; loading.querySelector('span').innerHTML = '<span class="spin"></span>正在加载卡牌…';
     library.hidden = true; viewer.hidden = false;
     document.title = (card.title || '闪卡') + ' · LTZ 闪卡库';
@@ -158,15 +160,24 @@
     fetch(base + 'config.json', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw Error('配置读取失败'); return r.json(); })
       .then(function (cfg) {
-        return window.HoloViewer.mount(stage, cfg, base, { onInteraction: touchUI });
+        return window.HoloViewer.mount(stage, cfg, base, { onInteraction: function () { if (!fsMode) touchUI(); } });
       })
       .then(function () {
         viewerReady = true; loading.hidden = true;
         syncControlsFromParams();
-        // 默认沉浸：标题与提示隐藏，触摸屏幕才短暂浮现
-        $('vTop').classList.add('ui-hidden');
-        $('vHint').classList.add('ui-hidden');
-        $('vParamsBtn').classList.remove('ui-hidden');
+        viewer.classList.remove('ui-hidden', 'ui-quiet');
+        // 非全屏：标题 3 秒后隐去；控件坞常驻
+        touchUI();
+        if (fsMode) {
+          viewer.classList.add('ui-hidden');
+          showToast('轻触屏幕显示操作', 2400);
+        }
+        if (gyroPromise) {
+          gyroPromise.then(function (ok) {
+            $('vGyro').setAttribute('aria-pressed', String(!!ok));
+            if (ok) showToast('陀螺仪已开启 · 倾斜手机转动卡片');
+          }).catch(function () {});
+        } else $('vGyro').setAttribute('aria-pressed', 'false');
       })
       .catch(function (e) {
         loading.querySelector('span').textContent = '加载失败：' + e.message;
@@ -178,6 +189,7 @@
     if (viewerReady && window.HoloViewer) window.HoloViewer.unmount();
     viewerReady = false; current = null;
     viewer.hidden = true; library.hidden = false;
+    viewer.classList.remove('ui-hidden', 'ui-quiet');
     document.title = 'LTZ 闪卡库';
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
   }
@@ -188,7 +200,8 @@
   $('vFlip').addEventListener('click', function () {
     if (!viewerReady) return;
     var back = window.HoloViewer.flip();
-    $('vFace').textContent = back ? '背面' : '正面'; touchUI();
+    $('vEdition').textContent = (current.edition ? current.edition + ' · ' : '') + (back ? '背面' : '正面');
+    touchUI();
   });
   $('vAuto').addEventListener('click', function () {
     if (!viewerReady) return;
@@ -216,32 +229,61 @@
     a.download = (current.title || 'card') + '-holographic.png'; a.href = url; a.click();
     showToast('已保存图片');
   });
+  // 安装后的 PWA 自身就是全屏，浏览器 Fullscreen API 此时检测不到
+  var installedFullscreen = matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+  var fsMode = installedFullscreen;
   $('vFullscreen').addEventListener('click', function () {
-    var el = document.documentElement;
+    if (installedFullscreen) {
+      viewer.classList.toggle('ui-hidden');
+      return;
+    }
     if (document.fullscreenElement) {
       if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
-    } else if (el.requestFullscreen) {
-      el.requestFullscreen().catch(function () { showToast('此浏览器不支持全屏'); });
-    } else if (el.webkitRequestFullscreen) {
-      el.webkitRequestFullscreen();
-    } else showToast('此浏览器不支持全屏');
+      return;
+    }
+    var el = document.documentElement;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (!req) {
+      // iOS Safari 不支持元素全屏：PWA 独立模式本身已是全屏
+      showToast('独立模式已是全屏；或用 Safari「分享 → 全屏」', 4000);
+      return;
+    }
+    try {
+      var p = req.call(el);
+      if (p && p.catch) p.catch(function () { showToast('此浏览器不支持全屏'); });
+    } catch (e) { showToast('此浏览器不支持全屏'); }
   });
-  document.addEventListener('fullscreenchange', function () {
-    $('vFullscreen').setAttribute('aria-pressed', String(!!document.fullscreenElement));
+  function syncFullscreen() {
+    fsMode = installedFullscreen || !!document.fullscreenElement;
+    $('vFullscreen').setAttribute('aria-pressed', String(fsMode));
+    document.body.classList.toggle('fs-mode', fsMode);
+    if (viewer.hidden) return;
+    if (fsMode) {
+      viewer.classList.add('ui-hidden');
+      viewer.classList.remove('ui-quiet');
+      showToast('轻触屏幕显示操作 · 横屏自动适配', 3000);
+    } else {
+      viewer.classList.remove('ui-hidden');
+      touchUI();
+    }
+    if (viewerReady && window.HoloViewer.resize) setTimeout(function () { window.HoloViewer.resize(); }, 120);
+  }
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { if (viewerReady && window.HoloViewer.resize) window.HoloViewer.resize(); }, 350);
   });
 
-  /* 参数面板：默认完全隐藏，点按钮展开 */
+  /* 参数面板：默认完全隐藏，点底部坞最右按钮展开 */
   $('vParamsBtn').addEventListener('click', function () {
     var p = $('vParams');
     p.hidden = !p.hidden;
     $('vParamsBtn').setAttribute('aria-expanded', String(!p.hidden));
-    $('vParamsBtn').classList.toggle('ui-hidden', !p.hidden);
-    if (!p.hidden) touchUI(true);
+    if (!p.hidden) { viewer.classList.remove('ui-hidden'); touchUI(); }
   });
   $('vParamsClose').addEventListener('click', function () {
     $('vParams').hidden = true;
     $('vParamsBtn').setAttribute('aria-expanded', 'false');
-    $('vParamsBtn').classList.remove('ui-hidden');
+    if (fsMode) viewer.classList.add('ui-hidden');
   });
   var ranges = [
     ['foil', 'foilOut', 'uFoil', function (v) { return Math.round(v * 100) + '%'; }],
@@ -271,29 +313,54 @@
   $('vReset').addEventListener('click', function () {
     if (!viewerReady) return;
     window.HoloViewer.reset();
-    $('vFace').textContent = '正面';
+    $('vEdition').textContent = (current.edition ? current.edition + ' · ' : '') + '正面';
     $('vAuto').setAttribute('aria-pressed', 'false');
-    $('vGyro').setAttribute('aria-pressed', 'false');
+    $('vGyro').setAttribute('aria-pressed', String(window.HoloViewer.getState().gyroOn));
     syncControlsFromParams(); showToast('已重置');
   });
 
-  /* 界面自动隐现：只隐藏信息、提示和参数按钮，保留操作按钮 */
+  /* 界面隐现：非全屏只隐顶部信息；全屏隐藏全部 UI，轻触切换 */
   var hideTimer;
   function touchUI(force) {
-    if (!viewer.hidden) {
-      $('vTop').classList.remove('ui-hidden');
-      $('vHint').classList.remove('ui-hidden');
-      $('vParamsBtn').classList.remove('ui-hidden');
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(function () {
-        if (!$('vParams').hidden) return;
-        $('vTop').classList.add('ui-hidden');
-        $('vHint').classList.add('ui-hidden');
-        // 参数按钮常驻，方便随时调节
-      }, 3000);
-    }
+    if (viewer.hidden || fsMode) return;
+    viewer.classList.remove('ui-quiet');
+    clearTimeout(hideTimer);
+    if (force) return;
+    hideTimer = setTimeout(function () {
+      if (!$('vParams').hidden || fsMode) return;
+      viewer.classList.add('ui-quiet');
+    }, 3000);
   }
-  stage.addEventListener('pointerdown', function () { touchUI(); });
+  var tapDown = null, tapTimer = null, lastTap = { t: 0, x: 0, y: 0 };
+  stage.addEventListener('pointerdown', function (e) {
+    tapDown = { x: e.clientX, y: e.clientY };
+    if (!fsMode) touchUI();
+  });
+  stage.addEventListener('pointerup', function (e) {
+    if (!tapDown) return;
+    var moved = Math.hypot(e.clientX - tapDown.x, e.clientY - tapDown.y);
+    tapDown = null;
+    if (moved > 10) { lastTap = { t: 0, x: 0, y: 0 }; return; }
+    var now = Date.now();
+    // 双击翻面：由应用层统一判定，避免与渲染层重复触发
+    if (lastTap.t && now - lastTap.t < 340 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) {
+      lastTap = { t: 0, x: 0, y: 0 };
+      if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
+      if (viewerReady) {
+        var back = window.HoloViewer.flip();
+        $('vEdition').textContent = (current.edition ? current.edition + ' · ' : '') + (back ? '背面' : '正面');
+        touchUI();
+      }
+      return;
+    }
+    lastTap = { t: now, x: e.clientX, y: e.clientY };
+    if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; return; }
+    tapTimer = setTimeout(function () {
+      tapTimer = null;
+      if (fsMode) viewer.classList.toggle('ui-hidden');
+      else touchUI();
+    }, 340);
+  });
 
   /* ---------------- 数据加载 ---------------- */
   function load(force) {
