@@ -1,0 +1,33 @@
+{
+  "mode": "holographic",
+  "title": "大胖狸·暴富",
+  "subtitle": "FAT TABBY · FORTUNE",
+  "technique": "招财进宝",
+  "tagline": "胖狸一坐，财源滚滚",
+  "edition": "001 / 001",
+  "collection": "招财典藏",
+  "description": "全彩浮世绘构图与水墨动漫勾线叠加的多层镭射收藏卡。",
+  "font": "C:/Windows/Fonts/simkai.ttf",
+  "parameters": {
+    "subjectScale": 1.22,
+    "subjectDepth": 0.42,
+    "backgroundDepth": -0.25,
+    "foil": 1.0,
+    "particles": 1.0,
+    "glow": 0.85
+  },
+  "safeArea": {
+    "scale": 1.12,
+    "offset": [
+      -0.06,
+      -0.085
+    ]
+  },
+  "assets": {
+    "subject": "./assets/subject.png",
+    "background": "./assets/background.png",
+    "text": "./assets/text.png",
+    "lineart": "./assets/lineart.png",
+    "model": "./assets/card.glb"
+  }
+}
