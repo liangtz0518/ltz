@@ -31867,7 +31867,7 @@ void main() {
     }
   };
 
-  // card-projects/koi-holo/web/.viewer-src.js
+  // holo-app/viewer.src.js
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var renderer;
   var composer;
@@ -32272,6 +32272,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     applyTheme
   };
   window.HoloViewer = HoloViewer;
+  window.HoloFoilViewer = HoloViewer;
 })();
 /*! Bundled license information:
 
