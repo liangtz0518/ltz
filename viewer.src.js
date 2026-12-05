@@ -107,14 +107,27 @@ function applyTheme() {
   }
 }
 
+/* 卡片几何真实尺寸（来自 GLB 顶点范围）：宽 6.3 × 高 9.45，2:3 竖版 */
+const CARD_W = 6.3, CARD_H = 9.45, FIT_MARGIN = 1.10;
+let lastW = 0, lastH = 0;
 function resize() {
-  if (!renderer || !stage) return;
+  if (!renderer || !stage || !camera) return;
   const w = stage.clientWidth, h = stage.clientHeight;
-  if (!w || !h) return;
-  const aspect = w / h, halfH = 5.65 / targetZoom;
+  // 视图/全屏切换过渡期可能出现 0 或极小尺寸：跳过，避免 WebGL 缓冲异常导致卡死
+  if (!w || !h || w < 2 || h < 2) return;
+  const aspect = w / h;
+  // 双向约束，保证卡片宽高都完整落在视口内（竖屏不再左右溢出）
+  //   高度容纳: halfH >= CARD_H*margin/2
+  //   宽度容纳: halfH >= CARD_W*margin/(2*aspect)
+  const halfByH = CARD_H * FIT_MARGIN / 2;
+  const halfByW = CARD_W * FIT_MARGIN / (2 * aspect);
+  const halfH = Math.max(halfByH, halfByW) / targetZoom;
   camera.left = -halfH * aspect; camera.right = halfH * aspect;
   camera.top = halfH; camera.bottom = -halfH;
   camera.updateProjectionMatrix();
+  // 尺寸未变则跳过 setSize，避免 ResizeObserver / 全屏切换时重复重建渲染缓冲
+  if (w === lastW && h === lastH) return;
+  lastW = w; lastH = h;
   renderer.setSize(w, h); composer.setSize(w, h);
 }
 
@@ -268,7 +281,13 @@ const HoloViewer = {
   },
   setParam(name, value) { if (uniforms && uniforms[name]) { uniforms[name].value = Number(value); return uniforms[name].value; } return null; },
   getParam(name) { return uniforms && uniforms[name] ? uniforms[name].value : null; },
-  getState() { return { rotationX, rotationY, targetX, targetY, flipped, auto, gyroOn, targetZoom }; },
+  getState() {
+    return {
+      rotationX, rotationY, targetX, targetY, flipped, auto, gyroOn, targetZoom,
+      frustum: camera ? { l: camera.left, r: camera.right, t: camera.top, b: camera.bottom } : null,
+      card: { w: CARD_W, h: CARD_H, margin: FIT_MARGIN }
+    };
+  },
   resize,
   capture() {
     if (!renderer || !composer) return null;
