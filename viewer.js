@@ -19421,7 +19421,7 @@
       disableUnusedAttributes();
     }
     function dispose() {
-      reset2();
+      reset();
       for (const geometryId in bindingStates) {
         const programMap = bindingStates[geometryId];
         for (const programId in programMap) {
@@ -19460,7 +19460,7 @@
         delete programMap[program.id];
       }
     }
-    function reset2() {
+    function reset() {
       resetDefaultState();
       forceUpdate = true;
       if (currentState === defaultState) return;
@@ -19474,7 +19474,7 @@
     }
     return {
       setup,
-      reset: reset2,
+      reset,
       resetDefaultState,
       dispose,
       releaseStatesOfGeometry,
@@ -20710,7 +20710,7 @@
           break;
       }
     }
-    function reset2() {
+    function reset() {
       render.calls = 0;
       render.triangles = 0;
       render.points = 0;
@@ -20721,7 +20721,7 @@
       render,
       programs: null,
       autoReset: true,
-      reset: reset2,
+      reset,
       update
     };
   }
@@ -22750,7 +22750,7 @@
     const opaque = [];
     const transmissive = [];
     const transparent = [];
-    function init2() {
+    function init() {
       renderItemsIndex = 0;
       opaque.length = 0;
       transmissive.length = 0;
@@ -22823,7 +22823,7 @@
       opaque,
       transmissive,
       transparent,
-      init: init2,
+      init,
       push,
       unshift,
       finish,
@@ -23221,7 +23221,7 @@
     const lights = new WebGLLights(extensions);
     const lightsArray = [];
     const shadowsArray = [];
-    function init2(camera2) {
+    function init(camera2) {
       state.camera = camera2;
       lightsArray.length = 0;
       shadowsArray.length = 0;
@@ -23246,7 +23246,7 @@
       transmissionRenderTarget: {}
     };
     return {
-      init: init2,
+      init,
       state,
       setupLights,
       setupLightsView,
@@ -24169,7 +24169,7 @@
         uboBindings.set(program, blockIndex);
       }
     }
-    function reset2() {
+    function reset() {
       gl.disable(gl.BLEND);
       gl.disable(gl.CULL_FACE);
       gl.disable(gl.DEPTH_TEST);
@@ -24266,7 +24266,7 @@
       compressedTexSubImage3D,
       scissor,
       viewport,
-      reset: reset2
+      reset
     };
   }
   function WebGLTextures(_gl, extensions, state, properties, capabilities, utils, info) {
@@ -31868,36 +31868,34 @@ void main() {
   };
 
   // card-projects/koi-holo/web/.viewer-src.js
-  var stage = document.querySelector("#stage");
-  var loading2 = document.querySelector("#loading");
-  var $ = (id) => document.getElementById(id);
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var renderer;
   var composer;
+  var scene;
+  var camera;
   var root;
   var face;
   var uniforms;
   var config;
+  var mounted = false;
+  var destroyed = false;
   var auto = false;
   var flipped = false;
+  var gyroOn = false;
+  var gyroBase = null;
   var targetX = 0.025;
   var targetY = -0.13;
   var targetZoom = 1;
   var rotationX = targetX;
   var rotationY = targetY;
-  var last = { x: 0, y: 0 };
   var lastTime = 0;
   var elapsed = 0;
+  var stage = null;
+  var onInteraction = null;
   var pointers = /* @__PURE__ */ new Map();
   var downAt = /* @__PURE__ */ new Map();
   var pinchDist = 0;
   var lastTap = { t: 0, x: 0, y: 0 };
-  var gyroOn = false;
-  var gyroBase = null;
-  var scene = new Scene();
-  var camera = new OrthographicCamera(-5, 5, 5.65, -5.65, 0.1, 100);
-  camera.position.set(0, 0, 20);
-  camera.lookAt(0, 0, 0);
   var vertex2 = `varying vec2 vUv;
 void main(){vUv=vec2(uv.x,1.0-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
   var shared = `precision highp float;
@@ -31949,6 +31947,20 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     const dark = document.documentElement.dataset.theme !== "light";
     return dark ? { clear: 658190, backBg: "rgba(13,15,20,.97)", backInk: "#e9dfc8", backSub: "#8b8f99", backBrand: "#d8b576" } : { clear: 15987178, backBg: "rgba(250,248,242,.97)", backInk: "#221f18", backSub: "#75705f", backBrand: "#9c7742" };
   }
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+    const words = text.split(/\s+/);
+    let line = "";
+    let row = 0;
+    for (const word of words) {
+      const probe = line ? line + " " + word : word;
+      if (ctx.measureText(probe).width > maxWidth && line) {
+        ctx.fillText(line, x, y + row * lineHeight);
+        line = word;
+        row++;
+      } else line = probe;
+    }
+    if (line) ctx.fillText(line, x, y + row * lineHeight);
+  }
   function backTexture() {
     const t = themeColors();
     const c = document.createElement("canvas");
@@ -31977,86 +31989,20 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     tex.colorSpace = NoColorSpace;
     return tex;
   }
-  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
-    const words = text.split(/\s+/);
-    let line = "";
-    let row = 0;
-    for (const word of words) {
-      const probe = line ? line + " " + word : word;
-      if (ctx.measureText(probe).width > maxWidth && line) {
-        ctx.fillText(line, x, y + row * lineHeight);
-        line = word;
-        row++;
-      } else line = probe;
-    }
-    if (line) ctx.fillText(line, x, y + row * lineHeight);
-  }
-  function applyThemeToScene() {
-    const t = themeColors();
-    if (renderer) renderer.setClearColor(t.clear, 1);
+  function applyTheme() {
+    if (!renderer) return;
+    renderer.setClearColor(themeColors().clear, 1);
     if (uniforms && config) {
       const old = uniforms.tBack.value;
       uniforms.tBack.value = backTexture();
       if (old) old.dispose();
     }
   }
-  window.__holoApplyTheme = applyThemeToScene;
-  async function init() {
-    config = window.__HOLO_CONFIG;
-    if (!config) throw Error("Card configuration was not found.");
-    for (const [id, key] of Object.entries({ "card-title": "title", "subtitle": "subtitle", "edition": "edition" })) if (config[key] && $(id)) $(id).textContent = config[key];
-    renderer = new WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
-    renderer.setClearColor(themeColors().clear, 1);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-    renderer.outputColorSpace = SRGBColorSpace;
-    renderer.toneMapping = NoToneMapping;
-    renderer.toneMappingExposure = 1;
-    stage.append(renderer.domElement);
-    composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new Vector2(720, 1e3), 0.18, 0.35, 1));
-    composer.addPass(new OutputPass());
-    const loader = new TextureLoader();
-    const names = ["subject", "background", "text", "lineart"];
-    const textures = await Promise.all(names.map((name) => loader.loadAsync(config.assets[name])));
-    textures.forEach((t) => {
-      t.colorSpace = NoColorSpace;
-      t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-    });
-    const prm = config.parameters || {};
-    uniforms = { tSubject: { value: textures[0] }, tBackground: { value: textures[1] }, tText: { value: textures[2] }, tLine: { value: textures[3] }, tBack: { value: backTexture() }, uTime: { value: 0 }, uView: { value: new Vector3(0, 0, 1) }, uFoil: { value: prm.foil ?? 0.65 }, uScale: { value: prm.subjectScale ?? 1.25 }, uDepth: { value: prm.subjectDepth ?? 0.4 }, uBgDepth: { value: prm.backgroundDepth ?? -0.25 }, uSafeScale: { value: config.safeArea?.scale ?? 1.12 }, uSafeOffset: { value: new Vector2(...config.safeArea?.offset ?? [-0.06, -0.085]) } };
-    const frontMat = new ShaderMaterial({ uniforms, vertexShader: vertex2, fragmentShader: fragment2, side: FrontSide });
-    const edgeMat = new ShaderMaterial({ uniforms, vertexShader: vertex2, fragmentShader: edgeFragment });
-    const backMat = new ShaderMaterial({ uniforms, vertexShader: vertex2, fragmentShader: backFragment });
-    const goldMat = new MeshBasicMaterial({ color: 12558955 });
-    const gltf = await new GLTFLoader().loadAsync(config.assets.model);
-    root = new Group();
-    root.add(gltf.scene);
-    scene.add(root);
-    gltf.scene.traverse((ob) => {
-      if (!ob.isMesh) return;
-      const role = ob.material?.name;
-      if (role === "web_front") {
-        ob.material = frontMat;
-        face = ob;
-      } else if (role === "web_back") ob.material = backMat;
-      else if (role === "web_gold") ob.material = goldMat;
-      else if (role === "web_text") ob.visible = false;
-      else ob.material = edgeMat;
-    });
-    if (!face) throw Error("The Blender model is missing the web_front material.");
-    setupControls();
-    new ResizeObserver(resize).observe(stage);
-    resize();
-    loading2.remove();
-    window.__holo = { ready: true, config, renderer, root, uniforms, reset, modelSource: config.assets.model };
-    renderer.setAnimationLoop(animate);
-  }
   function resize() {
+    if (!renderer || !stage) return;
     const w = stage.clientWidth, h = stage.clientHeight;
-    if (!w || !h || !renderer) return;
-    const aspect2 = w / h;
-    const halfH = 5.65 / targetZoom;
+    if (!w || !h) return;
+    const aspect2 = w / h, halfH = 5.65 / targetZoom;
     camera.left = -halfH * aspect2;
     camera.right = halfH * aspect2;
     camera.top = halfH;
@@ -32065,89 +32011,16 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     renderer.setSize(w, h);
     composer.setSize(w, h);
   }
-  function setAuto(value) {
-    auto = value;
-    $("auto").setAttribute("aria-pressed", String(auto));
+  function notify() {
+    if (onInteraction) onInteraction();
   }
-  function setGyro(value) {
-    gyroOn = value;
-    gyroBase = null;
-    $("gyro").setAttribute("aria-pressed", String(gyroOn));
-  }
-  async function toggleGyro() {
-    if (gyroOn) {
-      setGyro(false);
-      return;
-    }
-    try {
-      if (typeof DeviceOrientationEvent === "undefined") throw new Error("unsupported");
-      if (typeof DeviceOrientationEvent.requestPermission === "function") {
-        const p = await DeviceOrientationEvent.requestPermission();
-        if (p !== "granted") throw new Error("denied");
-      }
-      setAuto(false);
-      setGyro(true);
-    } catch (e) {
-      const b = $("gyro");
-      b.style.borderColor = "#c05353";
-      setTimeout(() => {
-        b.style.borderColor = "";
-      }, 900);
-    }
-  }
-  window.addEventListener("deviceorientation", (e) => {
-    if (!gyroOn || e.beta == null || e.gamma == null) return;
-    if (!gyroBase) gyroBase = { beta: e.beta, gamma: e.gamma };
-    const base = flipped ? Math.PI : 0;
-    targetY = base + MathUtils.clamp((e.gamma - gyroBase.gamma) * 0.016, -0.6, 0.6);
-    targetX = MathUtils.clamp((e.beta - gyroBase.beta) * 0.012, -0.4, 0.4);
-  }, true);
-  function reset() {
-    targetX = 0.025;
-    targetY = -0.13;
-    targetZoom = 1;
-    flipped = false;
-    setAuto(false);
-    setGyro(false);
-    $("view-label").textContent = "\u6B63\u9762";
-    const prm = config.parameters || {};
-    const defs = [["foil", "uFoil", prm.foil ?? 0.65], ["scale", "uScale", prm.subjectScale ?? 1.25], ["depth", "uDepth", prm.subjectDepth ?? 0.4], ["bg-depth", "uBgDepth", prm.backgroundDepth ?? -0.25]];
-    for (const [id, name, val] of defs) {
-      const input = $(id);
-      if (!input) continue;
-      input.value = val;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    resize();
-  }
-  function flip() {
-    flipped = !flipped;
-    setAuto(false);
-    targetY = flipped ? Math.PI : 0;
-    targetX = 0;
-    $("view-label").textContent = flipped ? "\u80CC\u9762" : "\u6B63\u9762";
-  }
-  function setupControls() {
-    for (const [id, name, label] of [["foil", "uFoil", "foil-value"], ["scale", "uScale", "scale-value"], ["depth", "uDepth", "depth-value"], ["bg-depth", "uBgDepth", "bg-depth-value"]]) {
-      const input = $(id);
-      if (!input) continue;
-      input.value = uniforms[name].value;
-      const update = () => {
-        uniforms[name].value = Number(input.value);
-        $(label).value = id === "foil" ? Math.round(input.value * 100) + "%" : Number(input.value).toFixed(2);
-      };
-      input.addEventListener("input", update);
-      update();
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    }
+  function bindPointers() {
     stage.addEventListener("pointerdown", (e) => {
-      if (e.button !== void 0 && e.button !== 0 && e.pointerType === "mouse") return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       downAt.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 1) {
-        setAuto(false);
-        last = { x: e.clientX, y: e.clientY };
-      }
+      if (pointers.size === 1) setAuto(false);
       if (pointers.size === 2) {
         const p = [...pointers.values()];
         pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
@@ -32156,7 +32029,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
         stage.setPointerCapture(e.pointerId);
       } catch (_) {
       }
-      stage.focus({ preventScroll: true });
+      notify();
     });
     stage.addEventListener("pointermove", (e) => {
       if (!pointers.has(e.pointerId)) return;
@@ -32176,6 +32049,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       const base = flipped ? Math.PI : 0;
       targetY = MathUtils.clamp(targetY + dx * 6e-3, base - 0.65, base + 0.65);
       targetX = MathUtils.clamp(targetX + dy * 5e-3, -0.43, 0.43);
+      notify();
     });
     const up = (e) => {
       const d0 = downAt.get(e.pointerId);
@@ -32184,11 +32058,8 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       if (pointers.size < 2) pinchDist = 0;
       if (!d0) return;
       const now = performance.now();
-      const moved = Math.hypot(e.clientX - d0.x, e.clientY - d0.y);
-      if (moved < 8) {
-        const dt = now - lastTap.t;
-        const d = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y);
-        if (dt < 320 && d < 32) {
+      if (Math.hypot(e.clientX - d0.x, e.clientY - d0.y) < 8) {
+        if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 32) {
           flip();
           lastTap = { t: 0, x: 0, y: 0 };
           return;
@@ -32204,41 +32075,16 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       targetZoom = MathUtils.clamp(targetZoom - e.deltaY * 1e-3, 0.82, 1.18);
       resize();
     }, { passive: false });
-    stage.addEventListener("keydown", (e) => {
-      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "f", "F", "r", "R"].includes(e.key)) {
-        e.preventDefault();
-        setAuto(false);
-      }
-      const base = flipped ? Math.PI : 0;
-      if (e.key === "ArrowLeft") targetY -= 0.07;
-      if (e.key === "ArrowRight") targetY += 0.07;
-      if (e.key === "ArrowUp") targetX -= 0.06;
-      if (e.key === "ArrowDown") targetX += 0.06;
-      if (e.key.toLowerCase() === "f") flip();
-      if (e.key.toLowerCase() === "r") reset();
-      const currentBase = flipped ? Math.PI : 0;
-      targetY = MathUtils.clamp(targetY, currentBase - 0.65, currentBase + 0.65);
-      targetX = MathUtils.clamp(targetX, -0.43, 0.43);
-    });
-    $("auto").onclick = () => {
-      if (flipped) flip();
-      setAuto(!auto);
-    };
-    $("flip").onclick = flip;
-    $("reset").onclick = reset;
-    $("gyro").onclick = toggleGyro;
-    $("save").onclick = () => {
-      try {
-        composer.render();
-        const a = document.createElement("a");
-        a.download = (config.title || "card") + "-holographic.png";
-        a.href = renderer.domElement.toDataURL("image/png");
-        a.click();
-      } catch (e) {
-      }
-    };
   }
+  window.addEventListener("deviceorientation", (e) => {
+    if (!gyroOn || e.beta == null || e.gamma == null) return;
+    if (!gyroBase) gyroBase = { beta: e.beta, gamma: e.gamma };
+    const base = flipped ? Math.PI : 0;
+    targetY = base + MathUtils.clamp((e.gamma - gyroBase.gamma) * 0.016, -0.6, 0.6);
+    targetX = MathUtils.clamp((e.beta - gyroBase.beta) * 0.012, -0.4, 0.4);
+  }, true);
   function animate(now) {
+    if (!mounted || destroyed) return;
     const dt = Math.min((now - lastTime) / 1e3, 0.1) || 0;
     lastTime = now;
     if (!document.hidden) elapsed += dt;
@@ -32255,12 +32101,160 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     uniforms.uTime.value = reduced && !auto ? 0 : elapsed;
     composer.render();
   }
-  init().catch((error) => {
-    console.error(error);
-    loading2.textContent = "\u5361\u724C\u52A0\u8F7D\u5931\u8D25\n" + error.message;
-    loading2.setAttribute("role", "alert");
-    window.__holo = { ready: false, error: error.message };
-  });
+  var HoloViewer = {
+    async mount(stageEl, cfg, base, callbacks) {
+      destroyed = false;
+      mounted = false;
+      stage = stageEl;
+      onInteraction = callbacks && callbacks.onInteraction || null;
+      config = cfg;
+      scene = new Scene();
+      camera = new OrthographicCamera(-5, 5, 5.65, -5.65, 0.1, 100);
+      camera.position.set(0, 0, 20);
+      camera.lookAt(0, 0, 0);
+      renderer = new WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+      renderer.setClearColor(themeColors().clear, 1);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+      renderer.outputColorSpace = SRGBColorSpace;
+      renderer.toneMapping = NoToneMapping;
+      stage.appendChild(renderer.domElement);
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(new UnrealBloomPass(new Vector2(720, 1e3), 0.18, 0.35, 1));
+      composer.addPass(new OutputPass());
+      const loader = new TextureLoader();
+      const textures = await Promise.all(["subject", "background", "text", "lineart"].map((k) => loader.loadAsync(base + cfg.assets[k].replace(/^\.\//, ""))));
+      textures.forEach((t) => {
+        t.colorSpace = NoColorSpace;
+        t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+      });
+      const prm = cfg.parameters || {};
+      uniforms = {
+        tSubject: { value: textures[0] },
+        tBackground: { value: textures[1] },
+        tText: { value: textures[2] },
+        tLine: { value: textures[3] },
+        tBack: { value: backTexture() },
+        uTime: { value: 0 },
+        uView: { value: new Vector3(0, 0, 1) },
+        uFoil: { value: prm.foil ?? 0.65 },
+        uScale: { value: prm.subjectScale ?? 1.25 },
+        uDepth: { value: prm.subjectDepth ?? 0.4 },
+        uBgDepth: { value: prm.backgroundDepth ?? -0.25 },
+        uSafeScale: { value: cfg.safeArea?.scale ?? 1.12 },
+        uSafeOffset: { value: new Vector2(...cfg.safeArea?.offset ?? [-0.06, -0.085]) }
+      };
+      const frontMat = new ShaderMaterial({ uniforms, vertexShader: vertex2, fragmentShader: fragment2, side: FrontSide });
+      const edgeMat = new ShaderMaterial({ uniforms, vertexShader: vertex2, fragmentShader: edgeFragment });
+      const backMat = new ShaderMaterial({ uniforms, vertexShader: vertex2, fragmentShader: backFragment });
+      const goldMat = new MeshBasicMaterial({ color: 12558955 });
+      const gltf = await new GLTFLoader().loadAsync(base + cfg.assets.model.replace(/^\.\//, ""));
+      root = new Group();
+      root.add(gltf.scene);
+      scene.add(root);
+      gltf.scene.traverse((ob) => {
+        if (!ob.isMesh) return;
+        const role = ob.material?.name;
+        if (role === "web_front") {
+          ob.material = frontMat;
+          face = ob;
+        } else if (role === "web_back") ob.material = backMat;
+        else if (role === "web_gold") ob.material = goldMat;
+        else if (role === "web_text") ob.visible = false;
+        else ob.material = edgeMat;
+      });
+      if (!face) throw Error("\u6A21\u578B\u7F3A\u5C11 web_front \u6750\u8D28");
+      bindPointers();
+      new ResizeObserver(resize).observe(stage);
+      resize();
+      mounted = true;
+      lastTime = performance.now();
+      renderer.setAnimationLoop(animate);
+      return { config: cfg };
+    },
+    unmount() {
+      mounted = false;
+      destroyed = true;
+      if (renderer) {
+        renderer.setAnimationLoop(null);
+        renderer.dispose();
+      }
+      if (composer && composer.dispose) composer.dispose();
+      if (stage) stage.innerHTML = "";
+      pointers.clear();
+      downAt.clear();
+      gyroOn = false;
+      gyroBase = null;
+      auto = false;
+      renderer = composer = scene = camera = root = face = uniforms = stage = null;
+    },
+    setAuto(v) {
+      auto = !!v;
+      return auto;
+    },
+    toggleAuto() {
+      if (flipped) this.flip();
+      return this.setAuto(!auto);
+    },
+    setGyro(v) {
+      gyroOn = !!v;
+      gyroBase = null;
+      return gyroOn;
+    },
+    toggleGyro() {
+      return this.setGyro(!gyroOn);
+    },
+    async requestGyro() {
+      if (typeof DeviceOrientationEvent === "undefined") return false;
+      if (typeof DeviceOrientationEvent.requestPermission === "function") {
+        const r = await DeviceOrientationEvent.requestPermission();
+        if (r !== "granted") return false;
+      }
+      return this.setGyro(true);
+    },
+    flip() {
+      flipped = !flipped;
+      this.setAuto(false);
+      targetY = flipped ? Math.PI : 0;
+      targetX = 0;
+      return flipped;
+    },
+    reset() {
+      targetX = 0.025;
+      targetY = -0.13;
+      targetZoom = 1;
+      flipped = false;
+      this.setAuto(false);
+      this.setGyro(false);
+      resize();
+      const prm = config.parameters || {};
+      const defs = { uFoil: prm.foil ?? 0.65, uScale: prm.subjectScale ?? 1.25, uDepth: prm.subjectDepth ?? 0.4, uBgDepth: prm.backgroundDepth ?? -0.25 };
+      Object.keys(defs).forEach((k) => {
+        if (uniforms && uniforms[k]) uniforms[k].value = defs[k];
+      });
+      return this.getState();
+    },
+    setParam(name, value) {
+      if (uniforms && uniforms[name]) {
+        uniforms[name].value = Number(value);
+        return uniforms[name].value;
+      }
+      return null;
+    },
+    getParam(name) {
+      return uniforms && uniforms[name] ? uniforms[name].value : null;
+    },
+    getState() {
+      return { rotationX, rotationY, targetX, targetY, flipped, auto, gyroOn, targetZoom };
+    },
+    capture() {
+      if (!renderer || !composer) return null;
+      composer.render();
+      return renderer.domElement.toDataURL("image/png");
+    },
+    applyTheme
+  };
+  window.HoloViewer = HoloViewer;
 })();
 /*! Bundled license information:
 
