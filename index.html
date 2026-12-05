@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08090c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>LTZ 闪卡库</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">LTZ</span>
+      <span class="brand-text">闪卡库</span>
+    </div>
+    <div class="top-actions">
+      <span id="cardCount" class="count">正在加载…</span>
+      <button id="refreshBtn" class="icon-btn" type="button" aria-label="刷新卡牌列表">↻</button>
+    </div>
+  </header>
+
+  <main id="listView" class="list-view">
+    <section class="intro">
+      <p class="eyebrow">HOLOGRAPHIC COLLECTION</p>
+      <h1>我的闪卡</h1>
+      <p class="lead">每一张都会随视角流光溢彩。点开卡牌，拖动旋转、翻面、查看细节。</p>
+    </section>
+
+    <section id="cardGrid" class="grid" aria-label="闪卡列表"></section>
+
+    <div id="empty" class="empty" hidden>
+      <div class="empty-icon">◇</div>
+      <h2>还没有闪卡</h2>
+      <p>把卡片文件夹放进仓库的 cards 目录，并更新 index.json 即可。</p>
+    </div>
+
+    <footer class="foot">
+      <span>LTZ · 私人闪卡档案馆</span>
+      <span id="updatedAt"></span>
+    </footer>
+  </main>
+
+  <section id="detailView" class="detail-view" hidden>
+    <header class="detail-bar">
+      <button id="backBtn" class="back-btn" type="button">‹ 返回</button>
+      <div class="detail-title">
+        <strong id="detailTitle">卡牌</strong>
+        <span id="detailEdition"></span>
+      </div>
+      <button id="openViewerBtn" class="text-btn" type="button">全屏</button>
+    </header>
+    <iframe id="viewerFrame" class="viewer-frame" title="闪卡查看器" allow="fullscreen; autoplay"></iframe>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
