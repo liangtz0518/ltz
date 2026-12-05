@@ -1,6 +1,15 @@
 {
-  "updated": "2026-12-05",
+  "updated": "2026-12-05 22:25",
   "cards": [
+    {
+      "id": "cat-lenticular",
+      "title": "大胖狸·干饭摆烂",
+      "subtitle": "FAT TABBY · FEAST / FLAT",
+      "edition": "001 / 001",
+      "collection": "猫猫日常",
+      "cover": "./cover.png",
+      "tags": ["狸花猫", "光栅", "双形态", "搞怪"]
+    },
     {
       "id": "cat-fortune",
       "title": "大胖狸·暴富",
@@ -8,7 +17,11 @@
       "edition": "001 / 001",
       "collection": "招财典藏",
       "cover": "./cover.png",
-      "tags": ["狸花猫", "暴富", "全息"]
+      "tags": [
+        "狸花猫",
+        "暴富",
+        "全息"
+      ]
     },
     {
       "id": "koi-holo",
@@ -17,7 +30,11 @@
       "edition": "001 / 001",
       "collection": "个人全息典藏",
       "cover": "./cover.png",
-      "tags": ["锦鲤", "水墨", "全息"]
+      "tags": [
+        "锦鲤",
+        "水墨",
+        "全息"
+      ]
     }
   ]
 }
