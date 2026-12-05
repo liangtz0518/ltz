@@ -14,14 +14,14 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let renderer, composer, scene, camera, root, face, uniforms, config;
 let mounted = false, destroyed = false;
-let auto = false, flipped = false, gyroOn = false, gyroBase = null;
+let auto = false, flipped = false, gyroOn = false, gyroBase = null, gyroPauseUntil = 0;
 let targetX = 0.025, targetY = -0.13, targetZoom = 1;
 let rotationX = targetX, rotationY = targetY;
 let lastTime = 0, elapsed = 0;
 let stage = null, onInteraction = null;
 const pointers = new Map();
 const downAt = new Map();
-let pinchDist = 0, lastTap = { t: 0, x: 0, y: 0 };
+let pinchDist = 0;
 
 const vertex = `varying vec2 vUv;
 void main(){vUv=vec2(uv.x,1.0-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
@@ -126,7 +126,7 @@ function bindPointers() {
     e.preventDefault();
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     downAt.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) setAuto(false);
+    if (pointers.size === 1) { setAuto(false); gyroPauseUntil = performance.now() + 1800; }
     if (pointers.size === 2) {
       const p = [...pointers.values()];
       pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
@@ -151,17 +151,8 @@ function bindPointers() {
     notify();
   });
   const up = e => {
-    const d0 = downAt.get(e.pointerId);
     pointers.delete(e.pointerId); downAt.delete(e.pointerId);
     if (pointers.size < 2) pinchDist = 0;
-    if (!d0) return;
-    const now = performance.now();
-    if (Math.hypot(e.clientX - d0.x, e.clientY - d0.y) < 8) {
-      if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 32) {
-        flip(); lastTap = { t: 0, x: 0, y: 0 }; return;
-      }
-      lastTap = { t: now, x: e.clientX, y: e.clientY };
-    }
   };
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', up);
@@ -170,7 +161,7 @@ function bindPointers() {
 }
 
 window.addEventListener('deviceorientation', e => {
-  if (!gyroOn || e.beta == null || e.gamma == null) return;
+  if (!gyroOn || e.beta == null || e.gamma == null || performance.now() < gyroPauseUntil) return;
   if (!gyroBase) gyroBase = { beta: e.beta, gamma: e.gamma };
   const base = flipped ? Math.PI : 0;
   targetY = base + THREE.MathUtils.clamp((e.gamma - gyroBase.gamma) * .016, -.6, .6);
@@ -251,12 +242,12 @@ const HoloViewer = {
     if (composer && composer.dispose) composer.dispose();
     if (stage) stage.innerHTML = '';
     pointers.clear(); downAt.clear();
-    gyroOn = false; gyroBase = null; auto = false;
+    gyroOn = false; gyroBase = null; gyroPauseUntil = 0; auto = false;
     renderer = composer = scene = camera = root = face = uniforms = stage = null;
   },
   setAuto(v) { auto = !!v; return auto; },
   toggleAuto() { if (flipped) this.flip(); return this.setAuto(!auto); },
-  setGyro(v) { gyroOn = !!v; gyroBase = null; return gyroOn; },
+  setGyro(v) { gyroOn = !!v; gyroBase = null; gyroPauseUntil = 0; return gyroOn; },
   toggleGyro() { return this.setGyro(!gyroOn); },
   async requestGyro() {
     if (typeof DeviceOrientationEvent === 'undefined') return false;
@@ -266,10 +257,10 @@ const HoloViewer = {
     }
     return this.setGyro(true);
   },
-  flip() { flipped = !flipped; this.setAuto(false); targetY = flipped ? Math.PI : 0; targetX = 0; return flipped; },
+  flip() { flipped = !flipped; this.setAuto(false); gyroBase = null; targetY = flipped ? Math.PI : 0; targetX = 0; return flipped; },
   reset() {
     targetX = .025; targetY = -.13; targetZoom = 1; flipped = false;
-    this.setAuto(false); this.setGyro(false); resize();
+    this.setAuto(false); resize();
     const prm = config.parameters || {};
     const defs = { uFoil: prm.foil ?? .65, uScale: prm.subjectScale ?? 1.25, uDepth: prm.subjectDepth ?? .4, uBgDepth: prm.backgroundDepth ?? -.25 };
     Object.keys(defs).forEach(k => { if (uniforms && uniforms[k]) uniforms[k].value = defs[k]; });
@@ -278,6 +269,7 @@ const HoloViewer = {
   setParam(name, value) { if (uniforms && uniforms[name]) { uniforms[name].value = Number(value); return uniforms[name].value; } return null; },
   getParam(name) { return uniforms && uniforms[name] ? uniforms[name].value : null; },
   getState() { return { rotationX, rotationY, targetX, targetY, flipped, auto, gyroOn, targetZoom }; },
+  resize,
   capture() {
     if (!renderer || !composer) return null;
     composer.render();
