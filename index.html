@@ -22,7 +22,7 @@
       document.documentElement.dataset.themeMode = mode;
 
       // 版本自检：发现旧版缓存立即清除并重载一次，保证总能看到最新版
-      var VERSION = 'v6';
+      var VERSION = 'v7';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
@@ -30,8 +30,8 @@
             caches.keys().then(function (keys) {
               return Promise.all(keys.map(function (k) { return caches.delete(k); }));
             }).then(function () {
-              if (!sessionStorage.getItem('ltz-v6-reloaded')) {
-                sessionStorage.setItem('ltz-v6-reloaded', '1');
+              if (!sessionStorage.getItem('ltz-v7-reloaded')) {
+                sessionStorage.setItem('ltz-v7-reloaded', '1');
                 location.reload();
               }
             });
@@ -72,7 +72,7 @@
     <section class="intro">
       <p class="eyebrow">HOLOGRAPHIC COLLECTION</p>
       <h1>我的闪卡</h1>
-      <p class="lead">每张卡都会随视角流光溢彩。点开后拖动屏幕，或开启陀螺仪用手机转动它。</p>
+      <p class="lead">全息卡随视角流光溢彩，双图光栅卡一转两态。点开后拖动屏幕，或开启陀螺仪用手机转动它。</p>
     </section>
 
     <div class="toolbar">
@@ -101,7 +101,7 @@
     </div>
 
     <footer class="foot">
-      <span>LTZ · 私人闪卡档案馆 · v6.0</span>
+      <span>LTZ · 私人闪卡档案馆 · v7.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -166,7 +166,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer.js?v=6"></script>
-<script src="./app.js?v=6" defer></script>
+<script src="./viewer.js?v=7"></script>
+<script src="./lenticular-viewer.js?v=7"></script>
+<script src="./viewer-bridge.js?v=7"></script>
+<script src="./app.js?v=7" defer></script>
 </body>
 </html>
