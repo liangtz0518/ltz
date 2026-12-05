@@ -8,7 +8,7 @@
   var resultMeta = $('resultMeta'), updated = $('updatedAt');
   var searchInput = $('searchInput'), searchClear = $('searchClear'), seriesBar = $('seriesBar');
   var toast = $('toast'), stage = $('stage'), loading = $('loading');
-  var allCards = [], activeSeries = '全部', query = '', current = null, viewerReady = false;
+  var allCards = [], activeSeries = '全部', query = '', current = null, viewerReady = false, isLenti = false;
 
   /* ---------------- Toast ---------------- */
   function showToast(msg, ms) {
@@ -142,9 +142,17 @@
   });
 
   /* ---------------- 打开 / 关闭卡片（同页切换） ---------------- */
+  function editionLabel(back) {
+    var prefix = current && current.edition ? current.edition + ' · ' : '';
+    if (isLenti) return prefix + (back ? '形态 B' : '形态 A');
+    return prefix + (back ? '背面' : '正面');
+  }
   function openCard(card) {
-    current = card; viewerReady = false; fsMode = false;
+    current = card; viewerReady = false; fsMode = false; isLenti = false;
     $('vFullscreen').setAttribute('aria-pressed', 'false');
+    $('vParamsBtn').hidden = false;
+    $('vFlip').setAttribute('aria-label', '翻面');
+    $('vFlip').title = '翻面';
     // 陀螺仪必须在用户手势内同步申请权限（iOS 要求），因此放在 fetch 之前
     var gyroPromise = null;
     try { if (window.HoloViewer) gyroPromise = window.HoloViewer.requestGyro(); } catch (e) {}
@@ -154,6 +162,7 @@
     $('vGyro').setAttribute('aria-pressed', 'false');
     $('vParams').hidden = true;
     $('vParamsBtn').setAttribute('aria-expanded', 'false');
+    $('vParamsBtn').hidden = false;
     loading.hidden = false; loading.querySelector('span').innerHTML = '<span class="spin"></span>正在加载卡牌…';
     library.hidden = true; viewer.hidden = false;
     document.title = (card.title || '闪卡') + ' · LTZ 闪卡库';
@@ -161,10 +170,22 @@
     fetch(base + 'config.json', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw Error('配置读取失败'); return r.json(); })
       .then(function (cfg) {
+        isLenti = cfg.mode === 'lenticular';
+        $('vParamsBtn').hidden = isLenti;
+        $('vFlip').setAttribute('aria-label', isLenti ? '切换形态' : '翻面');
+        $('vFlip').title = isLenti ? '切换形态' : '翻面';
+        $('vEdition').textContent = editionLabel(false);
         return window.HoloViewer.mount(stage, cfg, base, { onInteraction: function () { if (!fsMode) touchUI(); } });
       })
       .then(function () {
         viewerReady = true; loading.hidden = true;
+        try {
+          var wantState = new URLSearchParams(location.search).get('state');
+          if (isLenti && wantState === 'b') {
+            var b = window.HoloViewer.flip();
+            $('vEdition').textContent = editionLabel(b);
+          }
+        } catch (e) {}
         syncControlsFromParams();
         viewer.classList.remove('ui-hidden', 'ui-quiet');
         // 默认沉浸：标题 3 秒后隐去；控件坞常驻
@@ -197,7 +218,7 @@
   $('vFlip').addEventListener('click', function () {
     if (!viewerReady) return;
     var back = window.HoloViewer.flip();
-    $('vEdition').textContent = (current.edition ? current.edition + ' · ' : '') + (back ? '背面' : '正面');
+    $('vEdition').textContent = editionLabel(back);
     touchUI();
   });
   $('vAuto').addEventListener('click', function () {
@@ -223,7 +244,7 @@
     var url = window.HoloViewer.capture();
     if (!url) { showToast('保存失败'); return; }
     var a = document.createElement('a');
-    a.download = (current.title || 'card') + '-holographic.png'; a.href = url; a.click();
+    a.download = (current.title || 'card') + '-' + (isLenti ? 'lenticular' : 'holographic') + '.png'; a.href = url; a.click();
     showToast('已保存图片');
   });
   /* ---------------- 沉浸模式（纯 CSS，不调用浏览器 Fullscreen API） ----------------
@@ -282,6 +303,7 @@
     });
   });
   function syncControlsFromParams() {
+    if (isLenti) return;
     ranges.forEach(function (r) {
       var v = window.HoloViewer.getParam(r[2]);
       if (v == null) return;
@@ -291,7 +313,7 @@
   $('vReset').addEventListener('click', function () {
     if (!viewerReady) return;
     window.HoloViewer.reset();
-    $('vEdition').textContent = (current.edition ? current.edition + ' · ' : '') + '正面';
+    $('vEdition').textContent = editionLabel(false);
     $('vAuto').setAttribute('aria-pressed', 'false');
     $('vGyro').setAttribute('aria-pressed', String(window.HoloViewer.getState().gyroOn));
     syncControlsFromParams(); showToast('已重置');
@@ -326,7 +348,7 @@
       if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
       if (viewerReady) {
         var back = window.HoloViewer.flip();
-        $('vEdition').textContent = (current.edition ? current.edition + ' · ' : '') + (back ? '背面' : '正面');
+        $('vEdition').textContent = editionLabel(back);
         touchUI();
       }
       return;
@@ -352,7 +374,16 @@
       })
       .catch(function (e) { grid.innerHTML = ''; resultMeta.textContent = '加载失败'; showToast('无法读取卡牌索引：' + e.message); });
   }
-  load(false);
+  load(false).then(function () {
+    // 支持直接分享某张卡：?card=cat-lenticular
+    try {
+      var id = new URLSearchParams(location.search).get('card');
+      if (id) {
+        var target = allCards.filter(function (c) { return c.id === id; })[0];
+        if (target) openCard(target);
+      }
+    } catch (e) {}
+  });
 
   /* ---------------- SW：自动更新 ---------------- */
   if ('serviceWorker' in navigator) {
