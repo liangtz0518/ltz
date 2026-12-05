@@ -29,7 +29,7 @@
       });
 
       // 版本自检：发现旧版缓存立即清除并重载一次，保证总能看到最新版
-      var VERSION = 'v9';
+      var VERSION = 'v10';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
@@ -37,8 +37,8 @@
             caches.keys().then(function (keys) {
               return Promise.all(keys.map(function (k) { return caches.delete(k); }));
             }).then(function () {
-              if (!sessionStorage.getItem('ltz-v9-reloaded')) {
-                sessionStorage.setItem('ltz-v9-reloaded', '1');
+              if (!sessionStorage.getItem('ltz-v10-reloaded')) {
+                sessionStorage.setItem('ltz-v10-reloaded', '1');
                 location.reload();
               }
             });
@@ -108,7 +108,7 @@
     </div>
 
     <footer class="foot">
-      <span>LTZ · 私人闪卡档案馆 · v9.0</span>
+      <span>LTZ · 私人闪卡档案馆 · v10.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -218,15 +218,32 @@
       </div>
     </details>
 
+    <details class="sheet-more">
+      <summary>之前删过图标，现在不弹安装提示？</summary>
+      <div class="sheet-more-body">
+        <ol>
+          <li><b>Chrome</b>：⋮ → 设置 → 隐私和安全 → 清除浏览数据 → 勾选「Cookie 和其他网站数据」→ 时间范围选「全部」→ 清除</li>
+          <li><b>小米浏览器</b>：设置 → 隐私 → 清除数据 → 勾选 Cookie / 网站数据 → 清除</li>
+          <li>彻底关闭浏览器再打开，回到本页重试</li>
+        </ol>
+        <p class="sheet-note">这一步是让浏览器忘掉“已拒绝/已删除”的记录，网页本身无法清除。</p>
+      </div>
+    </details>
+
+    <details class="sheet-more">
+      <summary>诊断信息</summary>
+      <pre id="installDebug" class="sheet-debug"></pre>
+    </details>
+
     <p class="sheet-foot">装好后从桌面图标打开，就是全屏独立窗口。</p>
   </section>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer.js?v=9"></script>
-<script src="./lenticular-viewer.js?v=9"></script>
-<script src="./viewer-bridge.js?v=9"></script>
-<script src="./app.js?v=9" defer></script>
+<script src="./viewer.js?v=10"></script>
+<script src="./lenticular-viewer.js?v=10"></script>
+<script src="./viewer-bridge.js?v=10"></script>
+<script src="./app.js?v=10" defer></script>
 </body>
 </html>
