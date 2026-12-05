@@ -298,3 +298,4 @@ const HoloViewer = {
 };
 
 window.HoloViewer = HoloViewer;
+window.HoloFoilViewer = HoloViewer;
