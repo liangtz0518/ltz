@@ -1,0 +1,54 @@
+{
+  "mode": "lenticular",
+  "title": "大胖狸·干饭摆烂",
+  "subtitle": "FAT TABBY · FEAST / FLAT",
+  "technique": "双图光栅 · 一转两态",
+  "tagline": "同一只猫，两种人生",
+  "edition": "001 / 001",
+  "collection": "猫猫日常",
+  "description": "同一只狸花猫的两种状态：正看干饭魂爆发，倾斜手机切换摆烂魂上线。",
+  "font": "C:/Windows/Fonts/simkai.ttf",
+  "states": {
+    "a": {
+      "label": "干饭魂",
+      "caption": "满级干饭模式"
+    },
+    "b": {
+      "label": "摆烂魂",
+      "caption": "猫饼摊平中"
+    }
+  },
+  "lenticular": {
+    "flipAngle": 18,
+    "softness": 0.22,
+    "pitch": 120,
+    "stripe": 0.18,
+    "sweep": 5,
+    "refract": 0.3,
+    "ridge": 0.5,
+    "depth": 0.03,
+    "foil": 0.8,
+    "cycle": false
+  },
+  "effects": {
+    "particles": 0.8,
+    "glow": 0.7
+  },
+  "identity": {
+    "method": "A 用原照片生成，B 以 A 为身份基准编辑；保留虎斑、黄绿眼、粉耳内、白爪白下巴",
+    "face_box": [
+      260,
+      280,
+      770,
+      690
+    ]
+  },
+  "assets": {
+    "model": "./assets/card.glb",
+    "imageA": "./assets/image_a.png",
+    "imageB": "./assets/image_b.png",
+    "lineA": "./assets/line_a.png",
+    "lineB": "./assets/line_b.png",
+    "text": "./assets/text.png"
+  }
+}
