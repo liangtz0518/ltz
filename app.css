@@ -333,6 +333,12 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .sheet-more-body ol { margin: 0; padding-left: 20px; }
 .sheet-more-body li { font-size: 12.5px; line-height: 1.8; color: var(--text); }
 .sheet-more-body b { color: var(--gold-soft); font-weight: 600; }
+.sheet-debug {
+  margin: 10px 0 0; padding: 10px; border-radius: 8px;
+  background: rgba(0, 0, 0, .22); color: var(--text-2);
+  font: 10.5px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap; word-break: break-all;
+}
 .sheet-foot { margin: 0; font-size: 11px; color: var(--faint); text-align: center; }
 
 .toast {
