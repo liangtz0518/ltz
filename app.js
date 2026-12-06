@@ -184,7 +184,14 @@
       img.alt = c.title || c.id; img.decoding = 'async';
       if (i > 3) img.loading = 'lazy';
       img.addEventListener('load', function () { img.classList.add('loaded'); });
-      img.src = './cards/' + encodeURIComponent(c.id) + '/' + c.cover.replace(/^\.\//, '');
+      var base = './cards/' + encodeURIComponent(c.id) + '/';
+      var thumb = (c.coverThumb || c.cover || './cover.webp').replace(/^\.\//, '');
+      var full = (c.cover || c.coverThumb || './cover.webp').replace(/^\.\//, '');
+      img.addEventListener('error', function () {
+        if (full !== thumb && img.getAttribute('src') !== base + full) img.src = base + full;
+        else { img.classList.add('loaded'); cover.classList.add('cover-fallback'); }
+      });
+      img.src = base + thumb;
       cover.appendChild(img);
       var badge = document.createElement('span'); badge.className = 'card-badge';
       badge.textContent = '№ ' + String(i + 1).padStart(3, '0'); cover.appendChild(badge);
@@ -222,6 +229,22 @@
   });
 
   /* ---------------- 打开 / 关闭卡片（同页切换） ---------------- */
+  // 网络较慢时给出明确超时，而不是无限转圈
+  function fetchJSON(url, ms) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 15000);
+    var opts = { cache: 'no-store' };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw Error('读取失败 (' + r.status + ')');
+      return r.json();
+    }, function (e) {
+      clearTimeout(timer);
+      if (e && e.name === 'AbortError') throw Error('网络超时，请重试');
+      throw Error('网络连接失败，请检查网络');
+    });
+  }
   function editionLabel(back) {
     var prefix = current && current.edition ? current.edition + ' · ' : '';
     if (isLenti) return prefix + (back ? '形态 B' : '形态 A');
@@ -244,11 +267,12 @@
     $('vParamsBtn').setAttribute('aria-expanded', 'false');
     $('vParamsBtn').hidden = false;
     loading.hidden = false; loading.querySelector('span').innerHTML = '<span class="spin"></span>正在加载卡牌…';
+    var retryBtn = loading.querySelector('.retry-btn');
+    if (retryBtn) retryBtn.parentNode.removeChild(retryBtn);
     library.hidden = true; viewer.hidden = false;
     document.title = (card.title || '闪卡') + ' · LTZ 闪卡库';
     var base = './cards/' + encodeURIComponent(card.id) + '/';
-    fetch(base + 'config.json', { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw Error('配置读取失败'); return r.json(); })
+    fetchJSON(base + 'config.json', 15000)
       .then(function (cfg) {
         isLenti = cfg.mode === 'lenticular';
         $('vParamsBtn').hidden = isLenti;
@@ -279,6 +303,12 @@
       })
       .catch(function (e) {
         loading.querySelector('span').textContent = '加载失败：' + e.message;
+        if (!loading.querySelector('.retry-btn')) {
+          var btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'retry-btn'; btn.textContent = '重新加载';
+          btn.addEventListener('click', function () { openCard(card); });
+          loading.appendChild(btn);
+        }
         showToast('卡牌加载失败：' + e.message);
       });
   }
@@ -445,8 +475,7 @@
   /* ---------------- 数据加载 ---------------- */
   function load(force) {
     skeleton(); resultMeta.textContent = '正在读取卡册…';
-    return fetch(INDEX_URL, { cache: force ? 'reload' : 'no-store' })
-      .then(function (r) { if (!r.ok) throw Error('索引读取失败'); return r.json(); })
+    return fetchJSON(INDEX_URL, 12000)
       .then(function (data) {
         allCards = data.cards || [];
         updated.textContent = data.updated ? '更新于 ' + data.updated : '';
@@ -456,7 +485,14 @@
         $('factSeries').textContent = String(Object.keys(series).length).padStart(2, '0');
         renderChips(); renderGrid();
       })
-      .catch(function (e) { grid.innerHTML = ''; resultMeta.textContent = '加载失败'; showToast('无法读取卡牌索引：' + e.message); });
+      .catch(function (e) {
+        grid.innerHTML = ''; resultMeta.textContent = '加载失败：' + e.message;
+        var btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'retry-btn'; btn.textContent = '重新加载';
+        btn.addEventListener('click', function () { load(true); });
+        grid.appendChild(btn);
+        showToast('无法读取卡牌索引：' + e.message);
+      });
   }
   load(false).then(function () {
     // 支持直接分享某张卡：?card=cat-lenticular
