@@ -86,7 +86,8 @@
     if (!p) { openInstallSheet(); return; }
     window.__ltzInstallPrompt = null; deferred = null;
     var choice = null;
-    try { choice = p.prompt(); } catch (e) { openInstallSheet(); return; }
+    // 用户明确点了按钮才拦截并调用，不影响的原生提示照常出现
+    try { if (p.preventDefault) p.preventDefault(); choice = p.prompt(); } catch (e) { openInstallSheet(); return; }
     Promise.resolve(choice).then(function () { return p.userChoice; }).then(function (r) {
       lastChoice = (r && r.outcome) ? r.outcome : '未知';
       if (lastChoice === 'accepted') {
@@ -103,9 +104,9 @@
   if (standalone) {
     markInstalled();
   } else {
-    // 双保险：早期脚本已捕获一次；这里再监听一次，覆盖后到的事件
+    // 只记录事件用于兜底，不 preventDefault，保留浏览器原生安装流程
     window.addEventListener('beforeinstallprompt', function (e) {
-      e.preventDefault(); deferred = e; installEventSeen = true; renderDebug();
+      deferred = e; installEventSeen = true; renderDebug();
     });
     installBtn.addEventListener('click', tryInstall);
     $('installClose').addEventListener('click', closeInstallSheet);
