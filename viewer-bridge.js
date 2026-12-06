@@ -2,7 +2,7 @@
   'use strict';
   // 渲染器按需加载：首屏不再下载两个 1.4MB 的 Three.js 包。
   // viewer.js 会覆盖 window.HoloViewer，每次加载后把桥接实例恢复回去。
-  var V = '?v=17';
+  var V = '?v=18';
   var api = {};
   var loaded = { foil: null, lenti: null };
   var active = null;

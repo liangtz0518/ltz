@@ -4,9 +4,9 @@
     {
       "id": "cat-lenticular",
       "title": "大胖狸·干饭摆烂",
-      "subtitle": "FAT TABBY · FEAST / FLAT",
-      "edition": "001 / 001",
-      "collection": "猫猫日常",
+      "subtitle": "Dry rice and spoiled food",
+      "edition": "002 / 999",
+      "collection": "胖狸",
       "cover": "./cover.webp",
       "tags": [
         "狸花猫",
@@ -20,8 +20,8 @@
       "id": "cat-fortune",
       "title": "大胖狸·暴富",
       "subtitle": "FAT TABBY · FORTUNE",
-      "edition": "001 / 001",
-      "collection": "狸狸",
+      "edition": "001 / 999",
+      "collection": "胖狸",
       "cover": "./cover.webp",
       "tags": [
         "狸花猫",
@@ -34,8 +34,8 @@
       "id": "koi-holo",
       "title": "墨锦鲤",
       "subtitle": "INK KOI · 水镜之灵",
-      "edition": "001 / 001",
-      "collection": "个人全息典藏",
+      "edition": "001 / 999",
+      "collection": "其他",
       "cover": "./cover.webp",
       "tags": [
         "锦鲤",

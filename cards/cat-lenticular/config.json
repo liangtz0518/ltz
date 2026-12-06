@@ -1,12 +1,12 @@
 {
   "mode": "lenticular",
   "title": "大胖狸·干饭摆烂",
-  "subtitle": "FAT TABBY · FEAST / FLAT",
-  "technique": "双图光栅 · 一转两态",
-  "tagline": "同一只猫，两种人生",
-  "edition": "001 / 001",
-  "collection": "猫猫日常",
-  "description": "同一只狸花猫的两种状态：正看干饭魂爆发，倾斜手机切换摆烂魂上线。",
+  "subtitle": "Dry rice and spoiled food",
+  "technique": "双图光栅",
+  "tagline": "吃饱摆烂",
+  "edition": "002 / 999",
+  "collection": "胖狸",
+  "description": "正看干饭魂爆发，倾斜摆烂魂上线。",
   "font": "C:/Windows/Fonts/simkai.ttf",
   "states": {
     "a": {
