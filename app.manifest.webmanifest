@@ -1,7 +1,7 @@
 {
-  "name": "LTZ 闪卡库",
-  "short_name": "闪卡库",
-  "description": "私人全息闪卡收藏与查看器",
+  "name": "虹光藏馆",
+  "short_name": "虹光藏馆",
+  "description": "私人虹光藏品收藏与查看器",
   "id": "./app.html",
   "start_url": "./app.html",
   "scope": "./",

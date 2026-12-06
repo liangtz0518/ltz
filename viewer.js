@@ -31979,7 +31979,7 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     ctx.fillStyle = t.backBrand;
     ctx.textAlign = "left";
     ctx.font = "700 26px Arial, sans-serif";
-    ctx.fillText("LTZ COLLECTION", 86, 118);
+    ctx.fillText("IRIS MUSEUM", 86, 118);
     ctx.fillStyle = t.backInk;
     ctx.font = "800 82px Arial, sans-serif";
     wrapCanvasText(ctx, String(config.title || "CARD TITLE").toUpperCase(), 86, 670, 850, 88);

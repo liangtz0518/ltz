@@ -304,7 +304,7 @@
     var retryBtn = loading.querySelector('.retry-btn');
     if (retryBtn) retryBtn.parentNode.removeChild(retryBtn);
     library.hidden = true; viewer.hidden = false;
-    document.title = (card.title || '闪卡') + ' · LTZ 闪卡库';
+    document.title = (card.title || '闪卡') + ' · 虹光藏馆';
     var base = './cards/' + encodeURIComponent(card.id) + '/';
     fetchJSON(base + 'config.json', 15000)
       .then(function (cfg) {
@@ -358,7 +358,7 @@
     viewerReady = false; current = null;
     viewer.hidden = true; library.hidden = false;
     viewer.classList.remove('ui-hidden', 'ui-quiet');
-    document.title = 'LTZ 闪卡库';
+    document.title = '虹光藏馆';
     $('metaTheme').setAttribute('content', META[isDark(mode()) ? 'dark' : 'light']);
   }
   $('vBack').addEventListener('click', closeCard);
@@ -539,7 +539,7 @@
   function prefetchAll() {
     if (window.__ltzPrefetched) return;
     window.__ltzPrefetched = true;
-    var jobs = ['./viewer.js?v=18', './lenticular-viewer.js?v=18'];
+    var jobs = ['./viewer.js?v=19', './lenticular-viewer.js?v=19'];
     allCards.forEach(function (c) {
       jobs.push('./cards/' + encodeURIComponent(c.id) + '/config.json');
     });

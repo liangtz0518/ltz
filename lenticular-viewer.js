@@ -32033,7 +32033,7 @@ void main(){
     ctx.fillStyle = t.backBrand;
     ctx.textAlign = "left";
     ctx.font = "700 26px Arial, sans-serif";
-    ctx.fillText("LTZ COLLECTION", 86, 118);
+    ctx.fillText("IRIS MUSEUM", 86, 118);
     ctx.fillStyle = t.backInk;
     ctx.font = "800 82px Arial, sans-serif";
     wrapCanvasText(ctx, String(config?.title || "CARD TITLE").toUpperCase(), 86, 670, 850, 88);

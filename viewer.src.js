@@ -92,7 +92,7 @@ function backTexture() {
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 1024, 1536); ctx.fillStyle = t.backBg; ctx.fillRect(0, 0, 1024, 1536);
   ctx.strokeStyle = t.backBrand; ctx.globalAlpha = .55; ctx.lineWidth = 3; ctx.strokeRect(48, 48, 928, 1440); ctx.globalAlpha = 1;
-  ctx.fillStyle = t.backBrand; ctx.textAlign = 'left'; ctx.font = '700 26px Arial, sans-serif'; ctx.fillText('LTZ COLLECTION', 86, 118);
+  ctx.fillStyle = t.backBrand; ctx.textAlign = 'left'; ctx.font = '700 26px Arial, sans-serif'; ctx.fillText('IRIS MUSEUM', 86, 118);
   ctx.fillStyle = t.backInk; ctx.font = '800 82px Arial, sans-serif'; wrapCanvasText(ctx, String(config.title || 'CARD TITLE').toUpperCase(), 86, 670, 850, 88);
   ctx.fillStyle = t.backSub; ctx.font = '600 21px Arial, sans-serif'; ctx.fillText('EDITION ' + String(config.edition || '001'), 86, 1418);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.NoColorSpace; return tex;

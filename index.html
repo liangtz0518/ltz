@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>LTZ 闪卡库</title>
+  <title>虹光藏馆</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
@@ -32,12 +32,12 @@
 
       // 版本自检：发现旧版缓存，清干净后刷新一次（sessionStorage 保证只刷一次）
       // 旧脚本与新页面版本错配会导致卡片打不开，必须彻底换到新版
-      var VERSION = 'v18';
+      var VERSION = 'v19';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
-          if (!sessionStorage.getItem('ltz-v18-reloaded')) {
-            sessionStorage.setItem('ltz-v18-reloaded', '1');
+          if (!sessionStorage.getItem('ltz-v19-reloaded')) {
+            sessionStorage.setItem('ltz-v19-reloaded', '1');
             var clear = window.caches
               ? caches.keys().then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
               : Promise.resolve();
@@ -56,10 +56,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">LTZ</span>
+      <span class="brand-mark">典藏</span>
       <span class="brand-text">
-        <span class="brand-name">闪卡档案馆</span>
-        <span class="brand-sub">Private Holo Archive</span>
+        <span class="brand-name">虹光藏馆</span>
+        <span class="brand-sub">IrisMuseum</span>
       </span>
     </div>
     <div class="top-actions">
@@ -81,8 +81,8 @@
   <main class="library-main">
     <section class="masthead">
       <div class="masthead-main">
-        <h1>会转动的<br><em>收藏</em>。</h1>
-        <p class="lede">全息卡随视角流光，光栅卡一转两态。这里收着我每一张亲手做的卡——点开它，拖动，或者转动手机。</p>
+        <h1>流光<br><em>溢彩</em></h1>
+        <p class="lede">光与影的藏品诗，把彩虹锁进卡册，让每一次翻转都有惊喜。</p>
         <div class="facts">
           <div class="fact"><b id="factCount">—</b><span>件藏品</span></div>
           <div class="fact"><b id="factSeries">—</b><span>个系列</span></div>
@@ -90,7 +90,7 @@
         </div>
       </div>
       <div class="masthead-seal" aria-hidden="true">
-        <div><strong>LTZ</strong>EST. 2026<br>卡片档案馆</div>
+        <div><strong>虹光</strong>EST·2026<br>私人藏馆</div>
       </div>
     </section>
 
@@ -120,7 +120,7 @@
     </div>
 
     <footer class="foot">
-      <span>LTZ · PRIVATE HOLO ARCHIVE · v13.0</span>
+      <span>虹光藏馆 · IRIS MUSEUM · v19.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -253,7 +253,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer-bridge.js?v=18"></script>
-<script src="./app.js?v=18" defer></script>
+<script src="./viewer-bridge.js?v=19"></script>
+<script src="./app.js?v=19" defer></script>
 </body>
 </html>
