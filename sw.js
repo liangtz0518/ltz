@@ -1,4 +1,4 @@
-const CACHE = 'ltz-holo-v14';
+const CACHE = 'ltz-holo-v15';
 const SHELL = [
   './', './index.html', './app.html', './app.css', './app.js',
   './viewer-bridge.js', './manifest.webmanifest', './app.manifest.webmanifest', './icon.svg',
@@ -21,11 +21,25 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
-function staleWhileRevalidate(request, cacheName) {
+// 网络优先，10 秒超时回退缓存
+function networkFirst(request, key, timeout) {
+  return Promise.race([
+    fetch(request).then(function (res) {
+      if (res.ok) caches.open(CACHE).then(function (c) { c.put(key, res.clone()); });
+      return res;
+    }).catch(function () { return null; }),
+    new Promise(function (r) { setTimeout(function () { r(null); }, timeout || 10000); })
+  ]).then(function (res) {
+    return res || caches.match(key) || caches.match('./index.html');
+  });
+}
+
+// 缓存优先 + 后台静默更新（仅用于体积大的静态素材）
+function staleWhileRevalidate(request) {
   const key = request.url.split('?')[0];
   return caches.match(key, { ignoreSearch: true }).then(function (cached) {
     const network = fetch(request).then(function (res) {
-      if (res.ok) caches.open(cacheName).then(function (c) { c.put(key, res.clone()); });
+      if (res.ok) caches.open(CACHE).then(function (c) { c.put(key, res.clone()); });
       return res;
     }).catch(function () { return null; });
     if (cached) return cached;
@@ -38,19 +52,13 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin || e.request.method !== 'GET') return;
 
   const isNav = e.request.mode === 'navigate';
-  if (isNav) {
-    // 页面：网络优先（10 秒超时），失败回退缓存；避免刚发布时一直看到旧版
-    const key = e.request.url.split('?')[0];
-    e.respondWith(Promise.race([
-      fetch(e.request).then(function (res) {
-        if (res.ok) caches.open(CACHE).then(function (c) { c.put(key, res.clone()); });
-        return res;
-      }).catch(function () { return null; }),
-      new Promise(function (r) { setTimeout(function () { r(null); }, 10000); })
-    ]).then(function (res) { return res || caches.match(key) || caches.match('./index.html'); }));
+  // 代码与配置必须网络优先：否则脚本版本错配会导致 window.HoloViewer.mount 找不到
+  const isCode = isNav || /\.(html|css|js|webmanifest|json)(\?|$)/.test(url.pathname + url.search);
+  if (isCode) {
+    e.respondWith(networkFirst(e.request, e.request.url.split('?')[0], 10000));
     return;
   }
 
-  // 其余资源：缓存优先 + 后台静默更新。二次打开与离线都直接用本地副本。
-  e.respondWith(staleWhileRevalidate(e.request, CACHE));
+  // 素材（webp/glb/字体/图标）：缓存优先 + 后台更新，二次打开直接读本地
+  e.respondWith(staleWhileRevalidate(e.request));
 });
