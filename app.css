@@ -238,6 +238,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible { outline:2px sol
 @keyframes spin { to{transform:rotate(360deg)} }
 .retry-btn { display:block; margin:16px auto 0; padding:10px 20px; border:1px solid var(--line-accent); border-radius:8px; color:var(--accent-bright); background:transparent; font:400 12px/1 var(--font-mono); letter-spacing:.08em; cursor:pointer; }
 .retry-btn:active { background:var(--line-accent-soft); }
+.static-fallback { position:absolute; inset:0; z-index:1; display:grid; place-content:center; justify-items:center; gap:18px; padding:24px; }
+.static-fallback img { width:min(72vw,360px); max-height:62vh; object-fit:contain; border-radius:var(--r-card); box-shadow:0 24px 70px rgba(0,0,0,.6); }
+.static-fallback p { margin:0; color:var(--muted); font:400 10px/1.7 var(--font-mono); letter-spacing:.06em; text-align:center; }
 
 .v-top {
   position:fixed; top:0; left:0; right:0; z-index:2;
