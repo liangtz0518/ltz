@@ -30,16 +30,18 @@
         window.__ltzInstallPrompt = e;
       });
 
-      // 版本自检：发现旧版缓存立即清除并重载一次，保证总能看到最新版
-      var VERSION = 'v14';
+      // 版本自检：发现旧版缓存，清干净后刷新一次（sessionStorage 保证只刷一次）
+      // 旧脚本与新页面版本错配会导致卡片打不开，必须彻底换到新版
+      var VERSION = 'v15';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
-          if (window.caches) {
-            // 只清缓存，不强制重载：重载会打断浏览器的安装/添加桌面流程
-            caches.keys().then(function (keys) {
-              return Promise.all(keys.map(function (k) { return caches.delete(k); }));
-            });
+          if (!sessionStorage.getItem('ltz-v15-reloaded')) {
+            sessionStorage.setItem('ltz-v15-reloaded', '1');
+            var clear = window.caches
+              ? caches.keys().then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
+              : Promise.resolve();
+            clear.then(function () { location.reload(); }).catch(function () { location.reload(); });
           }
         }
       } catch (e) {}
@@ -251,7 +253,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer-bridge.js?v=14"></script>
-<script src="./app.js?v=14" defer></script>
+<script src="./viewer-bridge.js?v=15"></script>
+<script src="./app.js?v=15" defer></script>
 </body>
 </html>
