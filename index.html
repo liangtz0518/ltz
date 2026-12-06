@@ -31,18 +31,14 @@
       });
 
       // 版本自检：发现旧版缓存立即清除并重载一次，保证总能看到最新版
-      var VERSION = 'v12';
+      var VERSION = 'v13';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
           if (window.caches) {
+            // 只清缓存，不强制重载：重载会打断浏览器的安装/添加桌面流程
             caches.keys().then(function (keys) {
               return Promise.all(keys.map(function (k) { return caches.delete(k); }));
-            }).then(function () {
-              if (!sessionStorage.getItem('ltz-v12-reloaded')) {
-                sessionStorage.setItem('ltz-v12-reloaded', '1');
-                location.reload();
-              }
             });
           }
         }
@@ -122,7 +118,7 @@
     </div>
 
     <footer class="foot">
-      <span>LTZ · PRIVATE HOLO ARCHIVE · v12.0</span>
+      <span>LTZ · PRIVATE HOLO ARCHIVE · v13.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -255,9 +251,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer.js?v=12"></script>
-<script src="./lenticular-viewer.js?v=12"></script>
-<script src="./viewer-bridge.js?v=12"></script>
-<script src="./app.js?v=12" defer></script>
+<script src="./viewer.js?v=13"></script>
+<script src="./lenticular-viewer.js?v=13"></script>
+<script src="./viewer-bridge.js?v=13"></script>
+<script src="./app.js?v=13" defer></script>
 </body>
 </html>
