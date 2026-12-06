@@ -1,0 +1,52 @@
+{
+  "mode": "lenticular",
+  "title": "大胖狸·不让摸",
+  "subtitle": "Don't touch me",
+  "technique": "就不给摸",
+  "tagline": "翻肚皮，不让摸",
+  "edition": "002 / 999",
+  "collection": "胖狸",
+  "description": "同一只狸花猫的两种状态：正看翻肚皮看着你，倾斜手机挠你。",
+  "font": "C:/Windows/Fonts/simkai.ttf",
+  "states": {
+    "a": {
+      "label": "翻肚皮",
+      "caption": "满级诱惑"
+    },
+    "b": {
+      "label": "挠你",
+      "caption": "打打打"
+    }
+  },
+  "lenticular": {
+    "flipAngle": 18,
+    "softness": 0.22,
+    "pitch": 120,
+    "stripe": 0.18,
+    "sweep": 5,
+    "refract": 0.3,
+    "ridge": 0.5,
+    "depth": 0.03,
+    "foil": 0.8,
+    "cycle": false
+  },
+  "effects": {
+    "particles": 0.6,
+    "glow": 0.6
+  },
+  "identity": {
+    "method": "以用户家狸花猫原照片为唯一身份基准，写实摄影风格生成 A/B 两态：保留虎斑、琥珀黄绿眼、粉耳内、白爪白下巴",
+    "face_box": [
+      260,
+      280,
+      770,
+      690
+    ]
+  },
+  "assets": {
+    "model": "./assets/card.glb",
+    "imageA": "./assets/image_a.webp",
+    "imageB": "./assets/image_b.webp",
+    "text": "./assets/text.webp"
+  }
+}

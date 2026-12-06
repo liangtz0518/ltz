@@ -2,6 +2,16 @@
   "updated": "2026-12-05 22:25",
   "cards": [
     {
+      "id": "cat-no-touch",
+      "title": "大胖狸·不让摸",
+      "subtitle": "Don't touch me",
+      "edition": "002 / 999",
+      "collection": "胖狸",
+      "cover": "./cover.webp",
+      "tags": [],
+      "coverThumb": "./cover-sm.webp"
+    },
+    {
       "id": "cat-lenticular",
       "title": "大胖狸·干饭摆烂",
       "subtitle": "Dry rice and spoiled food",

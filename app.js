@@ -539,7 +539,7 @@
   function prefetchAll() {
     if (window.__ltzPrefetched) return;
     window.__ltzPrefetched = true;
-    var jobs = ['./viewer.js?v=21', './lenticular-viewer.js?v=21'];
+    var jobs = ['./viewer.js?v=22', './lenticular-viewer.js?v=22'];
     allCards.forEach(function (c) {
       jobs.push('./cards/' + encodeURIComponent(c.id) + '/config.json');
     });

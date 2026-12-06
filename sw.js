@@ -1,4 +1,4 @@
-const CACHE = 'ltz-holo-v21';
+const CACHE = 'ltz-holo-v22';
 const SHELL = [
   './', './index.html', './app.html', './app.css', './app.js',
   './viewer-bridge.js', './manifest.webmanifest', './app.manifest.webmanifest', './icon.svg',
