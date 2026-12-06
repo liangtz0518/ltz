@@ -31,12 +31,12 @@
       });
 
       // 版本自检：发现旧版缓存，清干净后刷新一次（sessionStorage 保证只刷一次）
-      var VERSION = 'v19';
+      var VERSION = 'v20';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
-          if (!sessionStorage.getItem('ltz-v19-reloaded')) {
-            sessionStorage.setItem('ltz-v19-reloaded', '1');
+          if (!sessionStorage.getItem('ltz-v20-reloaded')) {
+            sessionStorage.setItem('ltz-v20-reloaded', '1');
             var clear = window.caches
               ? caches.keys().then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
               : Promise.resolve();
@@ -55,7 +55,7 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">典藏</span>
+      <span class="brand-mark"><img src="./brand-icon.png" alt="虹光藏馆"></span>
       <span class="brand-text">
         <span class="brand-name">虹光藏馆</span>
         <span class="brand-sub">IrisMuseum</span>
@@ -119,7 +119,7 @@
     </div>
 
     <footer class="foot">
-      <span>虹光藏馆 · IRIS MUSEUM · v19.0</span>
+      <span>虹光藏馆 · IRIS MUSEUM · v20.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -252,7 +252,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer-bridge.js?v=19"></script>
-<script src="./app.js?v=19" defer></script>
+<script src="./viewer-bridge.js?v=20"></script>
+<script src="./app.js?v=20" defer></script>
 </body>
 </html>
