@@ -170,7 +170,7 @@
     var cards = matches();
     grid.innerHTML = '';
     var filtering = query.trim() || activeSeries !== '全部';
-    resultMeta.textContent = filtering ? '匹配 ' + cards.length + ' / ' + allCards.length + ' 张' : '共 ' + allCards.length + ' 张藏品';
+    resultMeta.textContent = filtering ? '匹配 ' + cards.length + ' / ' + allCards.length + ' 张' : '馆藏 ' + String(allCards.length).padStart(2, '0') + ' 件 · 按更新排列';
     empty.hidden = allCards.length !== 0;
     noResult.hidden = !(allCards.length > 0 && cards.length === 0);
     cards.forEach(function (c, i) {
@@ -185,11 +185,17 @@
       img.addEventListener('load', function () { img.classList.add('loaded'); });
       img.src = './cards/' + encodeURIComponent(c.id) + '/' + c.cover.replace(/^\.\//, '');
       cover.appendChild(img);
-      var badge = document.createElement('span'); badge.className = 'card-badge'; badge.textContent = c.edition || 'COLLECTIBLE'; cover.appendChild(badge);
-      var info = document.createElement('div'); info.className = 'card-info';
+      var badge = document.createElement('span'); badge.className = 'card-badge';
+      badge.textContent = '№ ' + String(i + 1).padStart(3, '0'); cover.appendChild(badge);
+      tile.appendChild(cover);
+
+      // 铭牌在封面之外，标题完整不截断
+      var label = document.createElement('div'); label.className = 'card-label';
       var h = document.createElement('h2'); h.textContent = c.title || c.id;
+      var no = document.createElement('span'); no.className = 'card-no'; no.textContent = c.edition || 'COLLECTIBLE';
       var p = document.createElement('p'); p.textContent = c.collection ? c.collection + ' · ' + (c.subtitle || '') : (c.subtitle || 'HOLOGRAPHIC');
-      info.appendChild(h); info.appendChild(p); cover.appendChild(info); tile.appendChild(cover);
+      label.appendChild(h); label.appendChild(no); label.appendChild(p);
+      tile.appendChild(label);
       tile.addEventListener('click', function () { openCard(c); });
       grid.appendChild(tile);
     });
@@ -443,6 +449,10 @@
       .then(function (data) {
         allCards = data.cards || [];
         updated.textContent = data.updated ? '更新于 ' + data.updated : '';
+        var series = {};
+        allCards.forEach(function (c) { series[c.collection || '未分组'] = 1; });
+        $('factCount').textContent = String(allCards.length).padStart(2, '0');
+        $('factSeries').textContent = String(Object.keys(series).length).padStart(2, '0');
         renderChips(); renderGrid();
       })
       .catch(function (e) { grid.innerHTML = ''; resultMeta.textContent = '加载失败'; showToast('无法读取卡牌索引：' + e.message); });
