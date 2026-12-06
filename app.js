@@ -245,6 +245,38 @@
       throw Error('网络连接失败，请检查网络');
     });
   }
+  // 给 mount 整体加超时：渲染器脚本/纹理/GLB 任一请求挂起都不会无限转圈
+  function withTimeout(promise, ms, message) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true; reject(new Error(message));
+      }, ms);
+      Promise.resolve(promise).then(function (v) {
+        if (settled) return; settled = true; clearTimeout(timer); resolve(v);
+      }, function (e) {
+        if (settled) return; settled = true; clearTimeout(timer); reject(e);
+      });
+    });
+  }
+  function setLoading(text) {
+    loading.querySelector('span').innerHTML = '<span class="spin"></span>' + text;
+  }
+  // 网络太差时显示静态封面，至少能看到卡片，而不是纯黑转圈
+  function showStaticFallback(card) {
+    var cover = (card.coverThumb || card.cover || './cover.webp').replace(/^\.\//, '');
+    var src = './cards/' + encodeURIComponent(card.id) + '/' + cover;
+    var box = document.createElement('div');
+    box.className = 'static-fallback';
+    var img = document.createElement('img');
+    img.src = src; img.alt = card.title || card.id;
+    box.appendChild(img);
+    var hint = document.createElement('p');
+    hint.textContent = '网络较慢，暂时显示静态封面 · 可点下方重试';
+    box.appendChild(hint);
+    stage.appendChild(box);
+  }
   function editionLabel(back) {
     var prefix = current && current.edition ? current.edition + ' · ' : '';
     if (isLenti) return prefix + (back ? '形态 B' : '形态 A');
@@ -266,7 +298,9 @@
     $('vParams').hidden = true;
     $('vParamsBtn').setAttribute('aria-expanded', 'false');
     $('vParamsBtn').hidden = false;
-    loading.hidden = false; loading.querySelector('span').innerHTML = '<span class="spin"></span>正在加载卡牌…';
+    loading.hidden = false; setLoading('正在加载卡牌…');
+    var oldFallback = stage.querySelector('.static-fallback');
+    if (oldFallback) oldFallback.parentNode.removeChild(oldFallback);
     var retryBtn = loading.querySelector('.retry-btn');
     if (retryBtn) retryBtn.parentNode.removeChild(retryBtn);
     library.hidden = true; viewer.hidden = false;
@@ -279,7 +313,11 @@
         $('vFlip').setAttribute('aria-label', isLenti ? '切换形态' : '翻面');
         $('vFlip').title = isLenti ? '切换形态' : '翻面';
         $('vEdition').textContent = editionLabel(false);
-        return window.HoloViewer.mount(stage, cfg, base, { onInteraction: function () { if (!fsMode) touchUI(); } });
+        var mountPromise = window.HoloViewer.mount(stage, cfg, base, {
+          onInteraction: function () { if (!fsMode) touchUI(); },
+          onStage: function (text) { setLoading(text); }
+        });
+        return withTimeout(mountPromise, 45000, '图像加载超时，请检查网络或稍后重试');
       })
       .then(function () {
         viewerReady = true; loading.hidden = true;
@@ -302,7 +340,9 @@
         } else $('vGyro').setAttribute('aria-pressed', 'false');
       })
       .catch(function (e) {
-        loading.querySelector('span').textContent = '加载失败：' + e.message;
+        setLoading('加载失败：' + e.message);
+        // 有配置说明网络通，可能只是大素材慢 → 展示静态封面兜底
+        try { if (!stage.querySelector('.static-fallback')) showStaticFallback(card); } catch (err) {}
         if (!loading.querySelector('.retry-btn')) {
           var btn = document.createElement('button');
           btn.type = 'button'; btn.className = 'retry-btn'; btn.textContent = '重新加载';
@@ -494,6 +534,23 @@
         showToast('无法读取卡牌索引：' + e.message);
       });
   }
+  // 后台预取：首页显示后，把渲染器与各卡素材提前搬进缓存。
+  // 慢网络/不开代理时，点开卡片大多是直接读本地副本，无需现场下载。
+  function prefetchAll() {
+    if (window.__ltzPrefetched) return;
+    window.__ltzPrefetched = true;
+    var jobs = ['./viewer.js?v=17', './lenticular-viewer.js?v=17'];
+    allCards.forEach(function (c) {
+      jobs.push('./cards/' + encodeURIComponent(c.id) + '/config.json');
+    });
+    var i = 0;
+    function pump() {
+      if (i >= jobs.length) return;
+      fetch(jobs[i++], { cache: 'force-cache' }).catch(function () {});
+      setTimeout(pump, 250);
+    }
+    setTimeout(pump, 1800);
+  }
   load(false).then(function () {
     // 支持直接分享某张卡：?card=cat-lenticular
     try {
@@ -503,6 +560,9 @@
         if (target) openCard(target);
       }
     } catch (e) {}
+    // 空闲时才预取，避免和首页首屏抢带宽
+    if (window.requestIdleCallback) requestIdleCallback(prefetchAll, { timeout: 4000 });
+    else setTimeout(prefetchAll, 2500);
   });
 
   /* ---------------- SW：注册（不强制重载，避免打断安装流程） ---------------- */
