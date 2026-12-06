@@ -12,7 +12,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
    ============================================================ */
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, composer, scene, camera, root, face, uniforms, config;
+let renderer, composer, scene, camera, root, face, uniforms, config, ro;
 let mounted = false, destroyed = false;
 let auto = false, flipped = false, gyroOn = false, gyroBase = null, gyroPauseUntil = 0;
 let targetX = 0.025, targetY = -0.13, targetZoom = 1;
@@ -242,7 +242,11 @@ const HoloViewer = {
     });
     if (!face) throw Error('模型缺少 web_front 材质');
     bindPointers();
-    new ResizeObserver(resize).observe(stage);
+    if (ro) ro.disconnect();
+    ro = new ResizeObserver(resize); ro.observe(stage);
+    // 新建画布必须强制 setSize：lastW/lastH 是模块级变量，跨 mount 残留会让
+    // 尺寸相同时跳过 setSize，画布缓冲停留在默认的 300x150 → 被 CSS 拉伸发虚
+    lastW = 0; lastH = 0;
     resize();
     mounted = true;
     lastTime = performance.now();
@@ -251,11 +255,13 @@ const HoloViewer = {
   },
   unmount() {
     mounted = false; destroyed = true;
+    if (ro) { ro.disconnect(); ro = null; }
     if (renderer) { renderer.setAnimationLoop(null); renderer.dispose(); }
     if (composer && composer.dispose) composer.dispose();
     if (stage) stage.innerHTML = '';
     pointers.clear(); downAt.clear();
     gyroOn = false; gyroBase = null; gyroPauseUntil = 0; auto = false;
+    lastW = 0; lastH = 0;
     renderer = composer = scene = camera = root = face = uniforms = stage = null;
   },
   setAuto(v) { auto = !!v; return auto; },
