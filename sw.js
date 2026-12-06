@@ -1,7 +1,7 @@
 const CACHE = 'ltz-holo-v12';
 const SHELL = [
-  './', './index.html', './app.css', './app.js',
-  './viewer.js', './lenticular-viewer.js', './viewer-bridge.js', './manifest.webmanifest', './icon.svg',
+  './', './index.html', './app.html', './app.css', './app.js',
+  './viewer.js', './lenticular-viewer.js', './viewer-bridge.js', './manifest.webmanifest', './app.manifest.webmanifest', './icon.svg',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png',
   './fonts/instrument-sans-400.woff2', './fonts/dm-mono-400.woff2', './fonts/dm-mono-500.woff2',
   './cards/index.json'
