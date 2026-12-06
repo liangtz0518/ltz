@@ -32,12 +32,12 @@
 
       // 版本自检：发现旧版缓存，清干净后刷新一次（sessionStorage 保证只刷一次）
       // 旧脚本与新页面版本错配会导致卡片打不开，必须彻底换到新版
-      var VERSION = 'v16';
+      var VERSION = 'v17';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
-          if (!sessionStorage.getItem('ltz-v16-reloaded')) {
-            sessionStorage.setItem('ltz-v16-reloaded', '1');
+          if (!sessionStorage.getItem('ltz-v17-reloaded')) {
+            sessionStorage.setItem('ltz-v17-reloaded', '1');
             var clear = window.caches
               ? caches.keys().then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
               : Promise.resolve();
@@ -253,7 +253,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer-bridge.js?v=16"></script>
-<script src="./app.js?v=16" defer></script>
+<script src="./viewer-bridge.js?v=17"></script>
+<script src="./app.js?v=17" defer></script>
 </body>
 </html>
