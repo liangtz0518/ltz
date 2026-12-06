@@ -31867,7 +31867,7 @@ void main() {
     }
   };
 
-  // holo-app/lenticular-viewer.src.js
+  // card-projects/koi-holo/web/lenticular.entry.js
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var renderer;
   var composer;
@@ -31877,6 +31877,7 @@ void main() {
   var inverse;
   var uniforms;
   var config;
+  var ro;
   var mounted = false;
   var destroyed = false;
   var auto = false;
@@ -32241,13 +32242,17 @@ void main(){
         ob.renderOrder = order[role] ?? 0;
       });
       bindPointers();
-      new ResizeObserver(resize).observe(stage);
+      if (ro) ro.disconnect();
+      ro = new ResizeObserver(resize);
+      ro.observe(stage);
       targetX = 0;
       targetY = 0;
       rotationX = 0;
       rotationY = 0;
       root.rotation.set(0, 0, 0);
       inverse.copy(root.matrixWorld).invert();
+      lastW = 0;
+      lastH = 0;
       resize();
       mounted = true;
       lastTime = performance.now();
@@ -32257,6 +32262,10 @@ void main(){
     unmount() {
       mounted = false;
       destroyed = true;
+      if (ro) {
+        ro.disconnect();
+        ro = null;
+      }
       if (renderer) {
         renderer.setAnimationLoop(null);
         renderer.dispose();
@@ -32269,6 +32278,8 @@ void main(){
       gyroBase = null;
       gyroPauseUntil = 0;
       auto = false;
+      lastW = 0;
+      lastH = 0;
       renderer = composer = scene = camera = root = inverse = uniforms = stage = null;
     },
     setAuto(v) {
