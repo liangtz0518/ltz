@@ -31,7 +31,7 @@
       });
 
       // 版本自检：发现旧版缓存立即清除并重载一次，保证总能看到最新版
-      var VERSION = 'v13';
+      var VERSION = 'v14';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
@@ -251,9 +251,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer.js?v=13"></script>
-<script src="./lenticular-viewer.js?v=13"></script>
-<script src="./viewer-bridge.js?v=13"></script>
-<script src="./app.js?v=13" defer></script>
+<script src="./viewer-bridge.js?v=14"></script>
+<script src="./app.js?v=14" defer></script>
 </body>
 </html>
