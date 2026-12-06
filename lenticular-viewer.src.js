@@ -11,7 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
    ============================================================ */
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, composer, scene, camera, root, inverse, uniforms, config;
+let renderer, composer, scene, camera, root, inverse, uniforms, config, ro;
 let mounted = false, destroyed = false;
 let auto = false, gyroOn = false, gyroBase = null, gyroPauseUntil = 0;
 let targetX = 0, targetY = 0, targetZoom = 1;
@@ -303,20 +303,25 @@ const HoloLentiViewer = {
       ob.renderOrder = order[role] ?? 0;
     });
     bindPointers();
-    new ResizeObserver(resize).observe(stage);
+    if (ro) ro.disconnect();
+    ro = new ResizeObserver(resize); ro.observe(stage);
     targetX = 0; targetY = 0; rotationX = 0; rotationY = 0; root.rotation.set(0, 0, 0);
     inverse.copy(root.matrixWorld).invert();
+    // 新建画布必须强制 setSize（lastW/lastH 跨 mount 残留会导致画布缓冲尺寸错误 → 发虚）
+    lastW = 0; lastH = 0;
     resize(); mounted = true; lastTime = performance.now();
     renderer.setAnimationLoop(animate);
     return { config: cfg };
   },
   unmount() {
     mounted = false; destroyed = true;
+    if (ro) { ro.disconnect(); ro = null; }
     if (renderer) { renderer.setAnimationLoop(null); renderer.dispose(); }
     if (composer && composer.dispose) composer.dispose();
     if (stage) stage.innerHTML = '';
     pointers.clear(); downAt.clear();
     gyroOn = false; gyroBase = null; gyroPauseUntil = 0; auto = false;
+    lastW = 0; lastH = 0;
     renderer = composer = scene = camera = root = inverse = uniforms = stage = null;
   },
   setAuto(v) { auto = !!v; return auto; },
