@@ -2,7 +2,7 @@
   'use strict';
   // 渲染器按需加载：首屏不再下载两个 1.4MB 的 Three.js 包。
   // viewer.js 会覆盖 window.HoloViewer，每次加载后把桥接实例恢复回去。
-  var V = '?v=16';
+  var V = '?v=17';
   var api = {};
   var loaded = { foil: null, lenti: null };
   var active = null;
@@ -11,9 +11,24 @@
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        if (s.parentNode) s.parentNode.removeChild(s);
+        reject(new Error('渲染引擎下载超时，请检查网络后重试'));
+      }, 25000);
       s.src = src;
-      s.onload = function () { window.HoloViewer = api; resolve(); };
-      s.onerror = function () { reject(new Error('渲染组件下载失败，请检查网络后重试')); };
+      s.onload = function () {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        window.HoloViewer = api; resolve();
+      };
+      s.onerror = function () {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        reject(new Error('渲染引擎下载失败，请检查网络后重试'));
+      };
       document.head.appendChild(s);
     });
   }
@@ -58,12 +73,16 @@
   });
 
   api.ensure = function (cfg) { return ensure(cfg && cfg.mode === 'lenticular' ? 'lenti' : 'foil'); };
-  api.mount = function (stage, cfg, base, callbacks) {
+  api.mount = function (stageEl, cfg, base, callbacks) {
     var kind = cfg && cfg.mode === 'lenticular' ? 'lenti' : 'foil';
+    var cb = callbacks || {};
+    function mark(name) { if (cb.onStage) { try { cb.onStage(name); } catch (e) {} } }
+    mark('正在加载渲染引擎…');
     return ensure(kind).then(function () {
       active = impl(kind);
       if (!active) throw new Error('渲染组件不可用');
-      return active.mount(stage, cfg, base, callbacks).then(function (r) {
+      mark('正在加载卡牌图像…');
+      return active.mount(stageEl, cfg, base, cb).then(function (r) {
         if (gyroGrant && active.setGyro) active.setGyro(true);
         return r;
       });
