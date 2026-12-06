@@ -45,10 +45,10 @@
   },
   "assets": {
     "model": "./assets/card.glb",
-    "imageA": "./assets/image_a.png",
-    "imageB": "./assets/image_b.png",
-    "lineA": "./assets/line_a.png",
-    "lineB": "./assets/line_b.png",
-    "text": "./assets/text.png"
+    "imageA": "./assets/image_a.webp",
+    "imageB": "./assets/image_b.webp",
+    "lineA": "./assets/line_a.webp",
+    "lineB": "./assets/line_b.webp",
+    "text": "./assets/text.webp"
   }
 }
