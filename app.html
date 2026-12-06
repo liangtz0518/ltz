@@ -31,12 +31,12 @@
       });
 
       // 版本自检：发现旧版缓存，清干净后刷新一次（sessionStorage 保证只刷一次）
-      var VERSION = 'v23';
+      var VERSION = 'v24';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
-          if (!sessionStorage.getItem('ltz-v23-reloaded')) {
-            sessionStorage.setItem('ltz-v23-reloaded', '1');
+          if (!sessionStorage.getItem('ltz-v24-reloaded')) {
+            sessionStorage.setItem('ltz-v24-reloaded', '1');
             var clear = window.caches
               ? caches.keys().then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
               : Promise.resolve();
@@ -119,7 +119,7 @@
     </div>
 
     <footer class="foot">
-      <span>虹光藏馆 · IRIS MUSEUM · v23.0</span>
+      <span>虹光藏馆 · IRIS MUSEUM · v24.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -252,7 +252,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer-bridge.js?v=22"></script>
-<script src="./app.js?v=22" defer></script>
+<script src="./viewer-bridge.js?v=24"></script>
+<script src="./app.js?v=24" defer></script>
 </body>
 </html>

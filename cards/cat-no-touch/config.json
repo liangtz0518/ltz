@@ -47,6 +47,8 @@
     "model": "./assets/card.glb",
     "imageA": "./assets/image_a.webp",
     "imageB": "./assets/image_b.webp",
+    "lineA": "./assets/line_a.webp",
+    "lineB": "./assets/line_b.webp",
     "text": "./assets/text.webp"
   }
 }
