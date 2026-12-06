@@ -2,7 +2,7 @@
   'use strict';
   // 渲染器按需加载：首屏不再下载两个 1.4MB 的 Three.js 包。
   // viewer.js 会覆盖 window.HoloViewer，每次加载后把桥接实例恢复回去。
-  var V = '?v=14';
+  var V = '?v=15';
   var api = {};
   var loaded = { foil: null, lenti: null };
   var active = null;
@@ -29,6 +29,9 @@
   }
 
   function impl(kind) {
+    // 兼容：旧版渲染器把导出挂在 window.HoloViewer 上
+    var v = window.HoloViewer;
+    if (v && v.mount && v !== api) return v;
     return kind === 'lenti' ? window.HoloLentiViewer : window.HoloFoilViewer;
   }
   function cur() { return active || impl('foil') || impl('lenti'); }
