@@ -469,14 +469,10 @@
     } catch (e) {}
   });
 
-  /* ---------------- SW：自动更新 ---------------- */
+  /* ---------------- SW：注册（不强制重载，避免打断安装流程） ---------------- */
   if ('serviceWorker' in navigator) {
-    var refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (refreshing) return; refreshing = true; location.reload();
-    });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').then(function (reg) { reg.update(); }).catch(function () {});
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
     });
   }
 })();
