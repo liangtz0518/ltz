@@ -31867,7 +31867,7 @@ void main() {
     }
   };
 
-  // holo-app/viewer.src.js
+  // card-projects/koi-holo/web/viewer.entry.js
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var renderer;
   var composer;
@@ -31877,6 +31877,7 @@ void main() {
   var face;
   var uniforms;
   var config;
+  var ro;
   var mounted = false;
   var destroyed = false;
   var auto = false;
@@ -32168,7 +32169,11 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       });
       if (!face) throw Error("\u6A21\u578B\u7F3A\u5C11 web_front \u6750\u8D28");
       bindPointers();
-      new ResizeObserver(resize).observe(stage);
+      if (ro) ro.disconnect();
+      ro = new ResizeObserver(resize);
+      ro.observe(stage);
+      lastW = 0;
+      lastH = 0;
       resize();
       mounted = true;
       lastTime = performance.now();
@@ -32178,6 +32183,10 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
     unmount() {
       mounted = false;
       destroyed = true;
+      if (ro) {
+        ro.disconnect();
+        ro = null;
+      }
       if (renderer) {
         renderer.setAnimationLoop(null);
         renderer.dispose();
@@ -32190,6 +32199,8 @@ void main(){vec4 art=texture2D(tBack,vec2(1.-vUv.x,vUv.y));vec2 p=vUv-.5;float f
       gyroBase = null;
       gyroPauseUntil = 0;
       auto = false;
+      lastW = 0;
+      lastH = 0;
       renderer = composer = scene = camera = root = face = uniforms = stage = null;
     },
     setAuto(v) {
