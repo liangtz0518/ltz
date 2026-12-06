@@ -23,15 +23,15 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       document.documentElement.dataset.themeMode = mode;
 
-      // 提前接管安装事件：小米/Chrome 可能在 app.js 加载前就抛出，错过后按钮就永远拿不到提示
+      // 只记录安装事件用于兜底，不拦截浏览器原生安装提示
+      // 小米/Chrome 需要自己弹出安装入口；拦截会导致原生流程被掐断
       window.__ltzInstallPrompt = null;
       window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault();
         window.__ltzInstallPrompt = e;
       });
 
       // 版本自检：发现旧版缓存立即清除并重载一次，保证总能看到最新版
-      var VERSION = 'v11';
+      var VERSION = 'v12';
       try {
         if (localStorage.getItem('ltz-app-version') !== VERSION) {
           localStorage.setItem('ltz-app-version', VERSION);
@@ -39,8 +39,8 @@
             caches.keys().then(function (keys) {
               return Promise.all(keys.map(function (k) { return caches.delete(k); }));
             }).then(function () {
-              if (!sessionStorage.getItem('ltz-v11-reloaded')) {
-                sessionStorage.setItem('ltz-v11-reloaded', '1');
+              if (!sessionStorage.getItem('ltz-v12-reloaded')) {
+                sessionStorage.setItem('ltz-v12-reloaded', '1');
                 location.reload();
               }
             });
@@ -122,7 +122,7 @@
     </div>
 
     <footer class="foot">
-      <span>LTZ · PRIVATE HOLO ARCHIVE · v11.0</span>
+      <span>LTZ · PRIVATE HOLO ARCHIVE · v12.0</span>
       <span id="updatedAt"></span>
     </footer>
   </main>
@@ -255,9 +255,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="./viewer.js?v=11"></script>
-<script src="./lenticular-viewer.js?v=11"></script>
-<script src="./viewer-bridge.js?v=11"></script>
-<script src="./app.js?v=11" defer></script>
+<script src="./viewer.js?v=12"></script>
+<script src="./lenticular-viewer.js?v=12"></script>
+<script src="./viewer-bridge.js?v=12"></script>
+<script src="./app.js?v=12" defer></script>
 </body>
 </html>
